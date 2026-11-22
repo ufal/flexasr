@@ -64,6 +64,28 @@ this tool alone (a tool that needs its own packages can keep its own environment
 fork, for one, cannot live next to the upstream one that faster-whisper needs). A model registry that changed is
 fetched at once with `--refresh-cache` (otherwise it is kept for a day).
 
+## Which provider and model (the same words as flexipipe)
+
+```bash
+flexasr info backends                         # the providers, on which device; a missing one says `flexasr install NAME`
+flexasr install faster-whisper                # a provider, into flexasr's Python (the same packages as the extra [whisper])
+flexasr info languages                        # languages with models of their own; the multilingual models
+flexasr info models -l ces [--mode verbatim] [--task transcribe] [--installed] [--backend onnx-asr] [--output-format json]
+flexasr install model parakeet-tdt-0.6b-v3    # a catalog model downloaded now (a gated one: the same guided access as `flexasr setup`)
+flexasr run talk.wav -l ces --task-backend transcribe=parakeet-tdt-0.6b-v3 --task-backend diarize=pyannote -o talk.xml   # (--route is the same)
+flexasr config --set-prefer transcribe:ces=parakeet-tdt-0.6b-v3      # your default per task, language and mode
+flexasr config --set-prefer 'transcribe:*:verbatim=crisperwhisper2-turbo'  ;  flexasr config  ;  flexasr config --unset-prefer transcribe:ces
+```
+
+`TASK=BACKEND[:MODEL]`: MODEL is a catalog id of that task (`transcribe=faster-whisper-small`, `diarize=pyannote:pyannote-community-1`). Who
+decides: `--task-backend` (or `--provider`/`--model`) on the command line, then your preference (`config`; the most specific key wins:
+`transcribe:ces:verbatim`, `transcribe:ces`, `transcribe:*:verbatim`, `transcribe`), then the router. A preference that cannot run here (its provider
+is missing, the model is gated and you have no access) is said, and the router's choice is used; `info models` marks your preference `+` and the
+router's choice `*`, with what each model takes on the disk or would download.
+
+flexasr is built on [flexitools-core](https://github.com/ufal/flexitools), the shared base of the flexi* tools (install it first, from its
+checkout until it is on PyPI: `pip install -e ../flexitools`); its TEITOK pages need flexitools's shared PHP (`install-flexitools.pl`).
+
 ## Quick start
 
 ```bash

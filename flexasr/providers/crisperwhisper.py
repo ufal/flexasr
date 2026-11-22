@@ -36,7 +36,7 @@ def _ct2_fork() -> bool:
 
 class CrisperWhisper(Transcriber):
     spec = ProviderSpec(
-        name="crisperwhisper", family="crisperwhisper", tasks=("transcribe",),
+        name="crisperwhisper", packages=("crisperwhisper[transformers]>=2.0.3",), url="https://github.com/nyrahealth/CrisperWhisper", family="crisperwhisper", tasks=("transcribe",),
         modes=("verbatim", "clean"), timestamps="word",
         devices=("cuda", "mps", "cpu"),          # MPS: transformers backend only, float16 (tested on an M1)
         requires=("crisperwhisper", "huggingface_hub"),

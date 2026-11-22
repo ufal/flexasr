@@ -8,7 +8,7 @@ from .base import Aligner, ProviderSpec
 
 class WhisperXAlign(Aligner):
     spec = ProviderSpec(
-        name="whisperx-align", family="wav2vec2-ctc", tasks=("align",),
+        name="whisperx-align", packages=("whisperx>=3.4",), url="https://github.com/m-bain/whisperX", family="wav2vec2-ctc", tasks=("align",),
         devices=("cuda", "cpu"), requires=("whisperx",), needs_model=False,
         description="WhisperX forced alignment (wav2vec2, default model per language).",
     )

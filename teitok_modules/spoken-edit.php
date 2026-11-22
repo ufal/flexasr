@@ -17,13 +17,9 @@
 	if ( $username || (string)getset('spokenedit/public') === "0" ) check_login(getset('flexasr/admin') ? 'admin' : 'user');     # any staff login, or only administrators with <flexasr admin="1"/> as for the flexasr page
 	require_once(__DIR__ . "/spoken-edit-io.php");
 	require_once(__DIR__ . "/spoken-edit-scripts.php");
+	se_core("flexitools-guard.php");             # memory for a large transcript, and a JSON answer even when PHP dies (ft_guard, ft_json)
 
-	function se_json ( $data, $code = 200 ) {
-		http_response_code($code);
-		header("Content-Type: application/json; charset=utf-8");
-		print json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
-		exit;
-	};
+	function se_json ( $data, $code = 200 ) { ft_json($data, $code); };
 
 	$se = getset('spokenedit', array());
 	# the file: cid (TEITOK's id of an XML file, from the Cartas PS days), or id, which means the same here
@@ -34,6 +30,7 @@
 	if ( !$path ) fatal("No such XML file: " . htmlspecialchars($cid));
 
 	if ( in_array($_GET['act'] ?? "", array("apply", "save")) ) {
+		ft_guard($path);
 		$in = json_decode(file_get_contents("php://input"), true);
 		if ( !is_array($in) || !isset($in['ops']) || !is_array($in['ops']) ) se_json(array("error" => "bad request"), 400);
 		if ( !$username ) se_json(array("error" => "not logged in"), 403);

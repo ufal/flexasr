@@ -10,6 +10,8 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, replace
 from typing import TYPE_CHECKING, Callable, Optional
 
+from flexitools_core.pipeline import Run as CoreRun
+
 from .assign import assign as assign_speakers
 from .assign_transcript import assign_transcript, needs as needs_speakers, summary as assign_summary
 from .disfluency import encode as encode_disfluencies
@@ -25,11 +27,10 @@ if TYPE_CHECKING:  # pragma: no cover
 
 
 @dataclass
-class Run:
-    wav: Optional["np.ndarray"]
-    sr: Optional[int]
-    progress: Callable[[str], None]
-    provider: Callable                       # (stage, settings, doc) -> (provider, provenance)
+class Run(CoreRun):
+    """flexitools-core's Run (progress, provider: (stage, settings, doc) -> (provider, provenance)) with the audio."""
+    wav: Optional["np.ndarray"] = None
+    sr: Optional[int] = None
 
 
 def diarize(doc: "Doc", s: "Settings", r: Run) -> None:

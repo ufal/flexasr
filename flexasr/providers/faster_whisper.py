@@ -36,7 +36,7 @@ def merge_pieces(raw) -> list[Word]:
 
 class FasterWhisper(Transcriber):
     spec = ProviderSpec(
-        name="faster-whisper", family="whisper-ct2", tasks=("transcribe",),
+        name="faster-whisper", packages=("faster-whisper>=1.1",), url="https://github.com/SYSTRAN/faster-whisper", family="whisper-ct2", tasks=("transcribe",),
         modes=("clean", "verbatim"), timestamps="word",
         devices=("cuda", "cpu"),                 # CTranslate2 has no MPS backend
         requires=("faster_whisper",),

@@ -10,9 +10,11 @@ point group ``flexasr.providers`` — so a provider can be a separate package.
 
 from __future__ import annotations
 
-import importlib.util
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional
+
+from flexitools_core import backends as _core
+from flexitools_core.backends import Provider as _CoreProvider, installed  # noqa: F401
 
 if TYPE_CHECKING:  # pragma: no cover
     import numpy as np
@@ -24,68 +26,45 @@ STAGES = ("diarize", "transcribe", "align")
 
 
 @dataclass(frozen=True)
-class ProviderSpec:
-    name: str                                   # e.g. "faster-whisper"
-    family: str                                 # model family it can run, e.g. "whisper-ct2"
-    tasks: tuple[str, ...]                      # subset of STAGES
+class ProviderSpec(_core.ProviderSpec):
+    """flexitools-core's spec (name, tasks, requires, programs, probe, install fields ...) with what ASR adds: the model family, languages, modes,
+    timestamps and the devices it can run on."""
+    kind: str = "asr"
+    family: str = ""                            # model family it can run, e.g. "whisper-ct2"
     languages: tuple[str, ...] = ("*",)         # ISO 639-3, "*" = any (the model may narrow it)
     modes: tuple[str, ...] = ("clean",)         # clean | verbatim (what the provider itself can do)
     timestamps: str = "none"                    # transcribe: word | segment | none
     devices: tuple[str, ...] = ("cpu",)         # where it can run
-    requires: tuple[str, ...] = ()              # importable Python modules it needs
-    needs_model: bool = True                    # False: works without a catalog entry
     needs_token: bool = False                   # e.g. gated Hugging Face models
-    description: str = ""
 
 
 @dataclass
-class Availability:
-    usable: bool
-    reason: str = ""
+class Availability(_core.Availability):
     device: Optional[str] = None
 
 
-def installed(module: str) -> bool:
-    """Is ``module`` importable? (find_spec raises, rather than returning None, for "a.b" when the
-    parent package "a" is missing.)"""
-    try:
-        return importlib.util.find_spec(module) is not None
-    except (ImportError, ValueError):
-        return False
-
-
 def availability(spec: ProviderSpec, hardware) -> Availability:
-    """Can this provider run here, and on which device? (``reason`` says why not.)"""
-    missing = [m for m in spec.requires if not installed(m)]
-    if missing:
-        return Availability(False, "missing Python module(s): " + ", ".join(missing))
-    device = hardware.best(spec.devices)
+    """Can this provider run here (flexitools-core's checks: modules, programs, probe), and on which device? (``reason`` says why not.)"""
+    base = _core.availability(spec)
+    if not base.usable:
+        return Availability(False, base.reason)
+    device = hardware.best(getattr(spec, "devices", ("cpu",)))
     if device is None:
         return Availability(False, "needs " + " or ".join(d.upper() for d in spec.devices))
     return Availability(True, "", device)
 
 
 @dataclass
-class Context:
-    """What a provider gets: its model entry (if any), device, options, and the run's settings."""
+class Context(_core.Context):
+    """What a provider gets (flexitools-core's Context: entry, options, language, workdir) plus the device, the mode and a Hub token."""
 
-    device: str
-    entry: Optional["Entry"] = None
-    options: dict[str, Any] = field(default_factory=dict)
-    language: Optional[str] = None
+    device: str = "cpu"
     mode: str = "clean"
     token: Optional[str] = None
 
 
-class Provider:
+class Provider(_CoreProvider):
     spec: ProviderSpec
-
-    def __init__(self, ctx: Context):
-        self.ctx = ctx
-
-    # Provenance for the layer this provider produced (filled into Doc.provenance by the pipeline).
-    def version(self) -> Optional[str]:
-        return None
 
 
 class Diarizer(Provider):

@@ -21,6 +21,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Optional
 
+from flexitools_core import pipeline as core
+
 from . import audio as audio_io
 from . import catalog, langs
 from .stages import NEEDS_AUDIO, STAGES, Run
@@ -38,13 +40,10 @@ TRANSCRIPT_STAGES = ("diarize", "transcribe", "match", "align", "assign")
 
 
 @dataclass
-class Settings:
-    language: Optional[str] = None
+class Settings(core.Settings):
+    """flexitools-core's Settings (language, providers, models, options, keep_dir) with flexasr's own."""
     mode: str = "clean"                                   # clean | verbatim
     allow_restricted: bool = False
-    providers: dict[str, str] = field(default_factory=dict)   # stage → provider name
-    models: dict[str, str] = field(default_factory=dict)      # stage → catalog id
-    options: dict[str, dict[str, Any]] = field(default_factory=dict)  # stage → provider options
     num_speakers: Optional[int] = None
     min_speakers: Optional[int] = None
     max_speakers: Optional[int] = None
@@ -56,7 +55,6 @@ class Settings:
     interviewer: Optional[str] = None                     # first | second | least | most: who is the interviewer
     pause_min: float = 0.3
     token: Optional[str] = None
-    keep_dir: Optional[Path] = None                       # save the Doc after every stage
 
     def hf_token(self) -> Optional[str]:
         return self.token or os.environ.get("HF_TOKEN") or os.environ.get("HUGGING_FACE_HUB_TOKEN")
@@ -81,17 +79,11 @@ def _provider(stage: str, s: Settings, doc: Doc, progress: Callable[[str], None]
     cls = ch.provider.load()
     if not issubclass(cls, CONTRACTS[stage]):
         raise TypeError(f"provider {cls.spec.name} does not implement the {stage} contract")
-    opts = {**(e.options if e else {}), **s.options.get(stage, {})}
+    opts = {**(e.options if e else {}), **ch.options, **s.options.get(stage, {})}
     prov = cls(Context(device=ch.device, entry=e, options=opts, language=doc.language, mode=s.mode,
                        token=s.hf_token()))
-    rec = Provenance(stage=stage, provider=cls.spec.name, model=e.id if e else None,
-                     source=e.source if e else None, revision=e.revision if e else None,
-                     licence=e.licence if e else None, restricted=list(e.restricted) if e else [],
-                     settings={"device": ch.device, **({"options": opts} if opts else {})})
-    try:
-        rec.version = prov.version()
-    except Exception:
-        pass
+    rec = core.provenance(stage, prov, e, opts)
+    rec.settings = {"device": ch.device, **rec.settings}
     return prov, rec
 
 
@@ -130,7 +122,7 @@ def run(path: str | Path, s: Settings, stages: Optional[tuple[str, ...]] = None,
     if stages is None:
         stages = TRANSCRIPT_STAGES if doc.transcript else ALL_STAGES
     unknown = [st for st in stages if st not in STAGES]
-    if unknown:
+    if unknown:                              # before the audio is loaded (run_stages checks again)
         raise ValueError(f"unknown stage(s) {', '.join(unknown)} (stages: {', '.join(STAGES)})")
     if s.language:
         doc.language = langs.norm(s.language)
@@ -142,10 +134,4 @@ def run(path: str | Path, s: Settings, stages: Optional[tuple[str, ...]] = None,
         doc.audio.duration, doc.audio.sample_rate = round(len(wav) / sr, 3), sr
     progress(f"hardware: {', '.join(detect().devices)}" + (f"; models in {mdir}" if mdir else ""))
     r = Run(wav=wav, sr=sr, progress=progress, provider=lambda st, ss, d: _provider(st, ss, d, progress))
-    for st in stages:
-        STAGES[st](doc, s, r)
-        doc.done.append(st)
-        if s.keep_dir:
-            s.keep_dir.mkdir(parents=True, exist_ok=True)
-            (s.keep_dir / f"{Path(doc.audio.path).stem}.{st}.json").write_text(doc.to_json(), encoding="utf-8")
-    return doc
+    return core.run_stages(doc, s, tuple(stages), STAGES, r, tuple(STAGES), keep_name=Path(doc.audio.path).stem)

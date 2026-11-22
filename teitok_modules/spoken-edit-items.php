@@ -13,8 +13,8 @@
 		foreach ( $u->kids as $k ) {
 			se_gap($raw, $pos, $k->s, $items, $lead);
 			$words = array();
-			foreach ( array_merge(array($k), se_descendants($k)) as $d ) if ( $d->name === "tok" && $d->ce !== null ) $words[] = se_node_text($doc, $d);
-			$items[] = array("k" => $k->name, "raw" => se_node_raw($doc, $k), "lead" => $lead, "tl" => $k->te - $k->s,
+			foreach ( array_merge(array($k), ft_descendants($k)) as $d ) if ( $d->name === "tok" && $d->ce !== null ) $words[] = ft_node_text($doc, $d);
+			$items[] = array("k" => $k->name, "raw" => ft_node_raw($doc, $k), "lead" => $lead, "tl" => $k->te - $k->s,
 				"text" => $k->name === "tok" ? $words[0] ?? "" : implode(" ", $words), "id" => $k->attrs['id'] ?? "",
 				"ts" => se_node_times($k), "node" => $k);
 			$lead = ""; $pos = $k->e;
@@ -46,7 +46,7 @@
 		preg_match_all('/[ \t\r\n]+|[^ \t\r\n]+/', $text, $m);
 		foreach ( $m[0] as $piece ) {
 			if ( trim($piece, " \t\r\n") === "" ) { $lead .= $piece; continue; };
-			$items[] = array("k" => "word", "raw" => $piece, "lead" => $lead, "tl" => 0, "text" => se_unesc($piece), "id" => "", "ts" => null);
+			$items[] = array("k" => "word", "raw" => $piece, "lead" => $lead, "tl" => 0, "text" => ft_unesc($piece), "id" => "", "ts" => null);
 			$lead = "";
 		};
 	};
@@ -59,9 +59,9 @@
 
 	# The utterance as text: start tag (with changes), items, trailing whitespace, end tag
 	function se_u_raw ( $doc, $u, $items, $trail, $set = array(), $close = null ) {
-		$tag = se_start_tag($doc, $u);
-		foreach ( $set as $k => $v ) $tag = se_tag_set($tag, $k, $v);
-		$tag = se_tag_open($tag);
+		$tag = ft_start_tag($doc, $u);
+		foreach ( $set as $k => $v ) $tag = ft_tag_set($tag, $k, $v);
+		$tag = ft_tag_open($tag);
 		if ( $close === null ) $close = $u->ce !== null ? substr($doc['raw'], $u->ce, $u->e - $u->ce) : "</u>";
 		return $tag . se_items_raw($items) . $trail . $close;
 	};
@@ -92,22 +92,22 @@
 	function se_item_tag ( $it ) { return substr($it['raw'], 0, $it['tl']); };
 	function se_item_attr ( $it, $name ) { return ($it['node']->attrs[$name] ?? null); };
 	function se_item_set_tag ( $it, $tag ) { $it['raw'] = $tag . substr($it['raw'], $it['tl']); $it['tl'] = strlen($tag); return $it; };
-	function se_item_set_attr ( $it, $name, $value ) { return se_item_set_tag($it, se_tag_set(se_item_tag($it), $name, $value)); };
+	function se_item_set_attr ( $it, $name, $value ) { return se_item_set_tag($it, ft_tag_set(se_item_tag($it), $name, $value)); };
 
 	function se_new_id ( &$ctr ) { return $ctr[0] . $ctr[1]++; };
 
 	function se_make_tok ( $id, $text, $ts = null, $conf = null, $lead = " " ) {
-		$a = " id=\"" . se_esc_attr($id) . "\"";
+		$a = " id=\"" . ft_esc_attr($id) . "\"";
 		if ( $ts && $ts[0] !== null ) $a .= " start=\"" . sprintf("%.3f", $ts[0]) . "\"";
 		if ( $ts && $ts[1] !== null ) $a .= " end=\"" . sprintf("%.3f", $ts[1]) . "\"";
-		if ( $conf !== null ) $a .= " conf=\"" . se_esc_attr($conf) . "\"";
+		if ( $conf !== null ) $a .= " conf=\"" . ft_esc_attr($conf) . "\"";
 		$tag = "<tok$a>";
-		return array("k" => "tok", "raw" => $tag . se_esc_text($text) . "</tok>", "lead" => $lead, "tl" => strlen($tag), "text" => $text, "id" => $id, "ts" => $ts,
+		return array("k" => "tok", "raw" => $tag . ft_esc_text($text) . "</tok>", "lead" => $lead, "tl" => strlen($tag), "text" => $text, "id" => $id, "ts" => $ts,
 			"node" => (object)array("attrs" => array("id" => $id, "conf" => $conf), "kids" => array()));
 	};
 
 	function se_make_word ( $text, $lead = " " ) {
-		return array("k" => "word", "raw" => se_esc_text($text), "lead" => $lead, "tl" => 0, "text" => $text, "id" => "", "ts" => null);
+		return array("k" => "word", "raw" => ft_esc_text($text), "lead" => $lead, "tl" => 0, "text" => $text, "id" => "", "ts" => null);
 	};
 
 	# Plain text -> tokens: punctuation at the edges of a word becomes its own token (written together with the word);
@@ -146,8 +146,8 @@
 	# An utterance's words as plain text: tokens written as text, words inside an element too
 	function se_flatten ( $doc, $n ) {
 		$raw = $doc['raw'];
-		if ( $n->name === "tok" ) return se_esc_text(se_node_text($doc, $n));
-		if ( $n->ce === null ) return se_node_raw($doc, $n);
+		if ( $n->name === "tok" ) return ft_esc_text(ft_node_text($doc, $n));
+		if ( $n->ce === null ) return ft_node_raw($doc, $n);
 		$out = substr($raw, $n->s, $n->te - $n->s); $pos = $n->te;
 		foreach ( $n->kids as $k ) { $out .= substr($raw, $pos, $k->s - $pos) . se_flatten($doc, $k); $pos = $k->e; };
 		return $out . substr($raw, $pos, $n->e - $pos);

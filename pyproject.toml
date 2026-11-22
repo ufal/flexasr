@@ -4,16 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "flexasr"
-version = "0.0.19"
+dynamic = ["version"]
 description = "Modular ASR pipeline for TEITOK corpora: per-language routing, verbatim transcription, timed TEI"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
-dependencies = ["numpy"]
+dependencies = ["numpy", "flexitools-core>=0.1"]
 
 [project.optional-dependencies]
-# Providers are optional: install what you need; `flexasr info` shows what is usable.
+# Providers are optional: install what you need; `flexasr info` shows what is usable, and `flexasr install NAME` installs one
+# (the same packages as these extras: keep the providers' `packages` and these in step).
 whisper = ["faster-whisper>=1.1"]
 # NVIDIA Parakeet and Canary (25 European languages, Czech among them) on onnxruntime: no PyTorch, no NeMo; CC-BY-4.0 models.
 onnx = ["onnx-asr[cpu,hub]>=0.12"]
@@ -32,11 +33,17 @@ test = ["pytest"]
 [project.scripts]
 flexasr = "flexasr.cli:run_cli"
 
+[project.entry-points."flexitools.tools"]
+flexasr = "flexasr:tool_info"
+
 [project.entry-points."flexasr.providers"]
 # external packages add providers here, e.g.  myprov = "mypkg.provider:MyProvider"
 
 [tool.setuptools.packages.find]
 include = ["flexasr*"]
+
+[tool.setuptools.dynamic]
+version = {attr = "flexasr.__version__"}
 
 [tool.setuptools.package-data]
 flexasr = ["catalog/*.json"]

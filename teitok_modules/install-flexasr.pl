@@ -1,5 +1,7 @@
 #!/usr/bin/env perl
 # Install flexasr's TEITOK pages (teitok_modules/) into a TEITOK *shared* project.
+# They need the shared PHP of flexitools (flexitools-xml.php, -edit, -jobs, -guard): run flexitools's install-flexitools.pl on the same
+# folder first.
 # (Deliberately a copy of flexicorp's install-teitok-ui.pl: each repo installs its own pages.)
 #
 # TEITOK looks for an action's page in the project's Sources/, then in
@@ -277,5 +279,11 @@ print "  no longer shipped (left in place): ", join( ', ', @gone ), "\n" if @gon
 if ( @shadow ) {
 	print "  warning: these copies, in a layer closer to the project, are used instead of the installed ones:\n";
 	print "    $_\n" for @shadow;
+}
+# the shared PHP of flexitools is installed by flexitools's own installer, beside these files
+my @need = grep { !-f "$shared/Sources/$_" } qw(flexitools-xml.php flexitools-edit.php flexitools-jobs.php flexitools-guard.php);
+if ( @need && !$dry ) {
+	print "  note: these shared files of flexitools are not in $shared/Sources yet, and flexasr's pages need them: ", join( ', ', @need ), "\n",
+		"        run install-flexitools.pl (flexitools/teitok_modules/) on the same folder\n";
 }
 exit 0;

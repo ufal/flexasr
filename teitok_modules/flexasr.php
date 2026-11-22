@@ -160,7 +160,6 @@ if ( $_GET['api'] == 'status' ) {
 	};
 	$speakers = preg_match('/^\d+(-\d+)?$/', $_POST['speakers']) ? $_POST['speakers'] : '';
 	$job = array(
-		'id' => date('Ymd-His').'-'.substr(md5(uniqid('', true)), 0, 6),
 		'user' => $username, 'name' => trim($user['fullname'] ?: ($user['short'] ?: $username)), 'started' => date('c'),
 		'audio' => $audio, 'output' => $output, 'fid' => $fid,
 		'lang' => preg_replace('/[^A-Za-z_-]/', '', $_POST['lang']),

@@ -15,13 +15,13 @@
 		if ( isset($at['reviewed']) ) $o['rv'] = 1;
 		foreach ( array("reason", "type", "dur", "orig") as $x ) if ( isset($at[$x]) ) $o['x'][$x] = $at[$x];
 		if ( $it['k'] === "vocal" || $it['k'] === "incident" ) {
-			foreach ( $it['node']->kids as $kid ) if ( $kid->name === "desc" ) $o['t'] = trim(se_node_text($doc, $kid));
+			foreach ( $it['node']->kids as $kid ) if ( $kid->name === "desc" ) $o['t'] = trim(ft_node_text($doc, $kid));
 		};
 		return $o;
 	};
 
 	function se_model ( $raw ) {
-		$doc = se_parse($raw);
+		$doc = ft_parse($raw);
 		if ( !$doc ) throw new Exception("the document does not parse");
 		$us = array(); $need = 0;
 		foreach ( se_utterances($doc) as $u ) {
@@ -43,7 +43,7 @@
 		$media = null; $title = "";
 		foreach ( $doc['all'] as $n ) {
 			if ( $n->name === "media" && $media === null && isset($n->attrs['url']) ) $media = $n->attrs['url'];
-			if ( $n->name === "title" && $title === "" ) $title = trim(se_node_text($doc, $n));
+			if ( $n->name === "title" && $title === "" ) $title = trim(ft_node_text($doc, $n));
 		};
 		return array("hash" => sha1($raw), "title" => $title, "media" => $media, "speakers" => $people, "us" => $us, "unnumbered" => $need,
 			"hasconf" => (bool)array_filter($us, function ( $u ) { foreach ( $u['items'] as $i ) if ( isset($i['c']) ) return true; return false; }));

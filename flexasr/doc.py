@@ -71,17 +71,8 @@ class Speaker:
     tokenize: bool = True
 
 
-@dataclass
-class Provenance:
-    stage: str
-    provider: str
-    model: Optional[str] = None          # catalog id
-    source: Optional[str] = None         # e.g. hf:Systran/faster-whisper-tiny
-    revision: Optional[str] = None
-    licence: Optional[str] = None
-    restricted: list[str] = field(default_factory=list)   # e.g. ["noncommercial"]
-    settings: dict[str, Any] = field(default_factory=dict)
-    version: Optional[str] = None        # provider library version
+# What produced a layer: provider, model, source, revision, licence, restrictions, settings, version (flexitools-core's: the same record in every tool).
+from flexitools_core.pipeline import Provenance  # noqa: E402
 
 
 @dataclass

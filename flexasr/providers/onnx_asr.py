@@ -38,7 +38,7 @@ VAD_DEFAULTS = {"min_silence_duration_ms": 1500, "max_speech_duration_s": 25, "s
 
 class OnnxAsr(Transcriber):
     spec = ProviderSpec(
-        name="onnx-asr", family="nemo-onnx", tasks=("transcribe",),
+        name="onnx-asr", packages=("onnx-asr[cpu,hub]>=0.12",), url="https://github.com/istupakov/onnx-asr", family="nemo-onnx", tasks=("transcribe",),
         modes=("clean",), timestamps="word",
         devices=("cuda", "cpu"),
         requires=("onnx_asr", "onnxruntime", "huggingface_hub"),

@@ -49,7 +49,7 @@ def fbank(audio: np.ndarray, sr: int, n_mels: int = 80) -> np.ndarray:
 
 class OnnxSpeakerDiarizer(ClusteringDiarizer):
     spec = ProviderSpec(
-        name="speaker-onnx", family="speaker-embedding-onnx", tasks=("diarize",),
+        name="speaker-onnx", packages=("onnxruntime", "huggingface_hub"), family="speaker-embedding-onnx", tasks=("diarize",),
         devices=("cpu", "cuda"), requires=("onnxruntime", "huggingface_hub"),
         description="Clustering diarization on a neural speaker-embedding model (ONNX, e.g. WeSpeaker).",
     )

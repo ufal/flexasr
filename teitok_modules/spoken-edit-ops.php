@@ -19,7 +19,7 @@
 	# The text of the utterances without whitespace: what the rearranging operations must keep
 	function se_squeeze ( $doc ) {
 		$o = "";
-		foreach ( se_utterances($doc) as $u ) $o .= se_node_text($doc, $u);
+		foreach ( se_utterances($doc) as $u ) $o .= ft_node_text($doc, $u);
 		return preg_replace('/\s+/u', "", $o);
 	};
 
@@ -28,11 +28,11 @@
 		foreach ( $ops as $op ) {
 			$name = $op['op'] ?? "";
 			if ( !isset($table[$name]) ) throw new Exception("unknown operation $name");
-			$doc = se_parse($raw);
+			$doc = ft_parse($raw);
 			if ( !$doc ) throw new Exception("the document does not parse");
 			$before = $table[$name] ? se_squeeze($doc) : null;
-			$new = se_splice($raw, call_user_func("se_op_$name", $doc, $op));
-			$ndoc = se_parse($new);
+			$new = ft_splice($raw, call_user_func("se_op_$name", $doc, $op));
+			$ndoc = ft_parse($new);
 			if ( !$ndoc ) throw new Exception("the change would give a document that does not parse");
 			if ( $table[$name] && se_squeeze($ndoc) !== $before ) throw new Exception("the change would alter the text");
 			$raw = $new;
@@ -72,14 +72,14 @@
 		if ( $who === "" ) throw new Exception("no speaker given");
 		$old = $u->attrs['who'] ?? "";
 		if ( substr($old, 0, 1) === "#" && substr($who, 0, 1) !== "#" ) $who = "#$who";
-		return array(array($u->s, $u->te, se_tag_set(se_start_tag($doc, $u), "who", $who)));
+		return array(array($u->s, $u->te, ft_tag_set(ft_start_tag($doc, $u), "who", $who)));
 	};
 
 	function se_op_move_prev ( $doc, $a ) {
 		list($k, $u) = se_find_u($doc, $a['u']);
 		$p = se_u_neighbour($doc, $k, -1);
 		list($items, $trail) = se_items($doc, $u); list($pitems, $ptrail) = se_items($doc, $p);
-		$i = se_item_index($items, $a); $ctr = se_id_counter($doc, "tok", "w-");
+		$i = se_item_index($items, $a); $ctr = ft_id_counter($doc, "tok", "w-");
 		$new = se_join($pitems, se_adapt(array_slice($items, 0, $i + 1), $pitems, $ctr));
 		$pset = array(); $uset = array();
 		if ( se_untimed_words($u, $items) && se_untimed_words($p, $pitems) && ($cut = se_estimate_cut($u, $items, $i + 1)) !== null ) {
@@ -93,7 +93,7 @@
 		list($k, $u) = se_find_u($doc, $a['u']);
 		$n = se_u_neighbour($doc, $k, 1);
 		list($items, $trail) = se_items($doc, $u); list($nitems, $ntrail) = se_items($doc, $n);
-		$i = se_item_index($items, $a); $ctr = se_id_counter($doc, "tok", "w-");
+		$i = se_item_index($items, $a); $ctr = ft_id_counter($doc, "tok", "w-");
 		$new = se_join(se_adapt(array_slice($items, $i), $nitems, $ctr), $nitems);
 		$nset = array(); $uset = array();
 		if ( se_untimed_words($u, $items) && se_untimed_words($n, $nitems) && ($cut = se_estimate_cut($u, $items, $i)) !== null ) {
@@ -109,7 +109,7 @@
 		$i = se_item_index($items, $a);
 		if ( $i === 0 ) throw new Exception("the utterance starts here already");
 		$head = array_slice($items, 0, $i); $tail = array_slice($items, $i); $tail[0]['lead'] = "";
-		$uc = se_id_counter($doc, "u", "u-");
+		$uc = ft_id_counter($doc, "u", "u-");
 		$raw = $doc['raw']; $b = $u->s;
 		while ( $b > 0 && strpos(" \t\r\n", $raw[$b - 1]) !== false ) $b--;
 		$ind = substr($raw, $b, $u->s - $b);
@@ -167,7 +167,7 @@
 			if ( substr($old, 0, 1) === "#" && substr($who, 0, 1) !== "#" ) $who = "#$who";
 			$tset['who'] = $who;
 		};
-		$uc = se_id_counter($doc, "u", "u-");
+		$uc = ft_id_counter($doc, "u", "u-");
 		$raw = $doc['raw']; $b = $u->s;
 		while ( $b > 0 && strpos(" \t\r\n", $raw[$b - 1]) !== false ) $b--;
 		$ind = substr($raw, $b, $u->s - $b);
@@ -182,7 +182,7 @@
 		if ( empty($a['force']) && ($u->attrs['who'] ?? "") !== ($n->attrs['who'] ?? "") ) throw new Exception("the two utterances have different speakers");
 		if ( trim(substr($doc['raw'], $u->e, $n->s - $u->e), " \t\r\n") !== "" ) throw new Exception("there is other markup between the two utterances");
 		list($items, $trail) = se_items($doc, $u); list($nitems, $ntrail) = se_items($doc, $n);
-		$ctr = se_id_counter($doc, "tok", "w-");
+		$ctr = ft_id_counter($doc, "tok", "w-");
 		$all = se_join($items, se_adapt($nitems, $items, $ctr));
 		$all[0]['lead'] = "";
 		$set = se_u_times($u, $all);
@@ -200,8 +200,8 @@
 	};
 
 	function se_op_number ( $doc, $a ) {
-		$uc = se_id_counter($doc, "u", "u-"); $out = array();
-		foreach ( se_utterances($doc) as $u ) if ( !isset($u->attrs['id']) ) $out[] = array($u->s, $u->te, se_tag_set(se_start_tag($doc, $u), "id", se_new_id($uc)));
+		$uc = ft_id_counter($doc, "u", "u-"); $out = array();
+		foreach ( se_utterances($doc) as $u ) if ( !isset($u->attrs['id']) ) $out[] = array($u->s, $u->te, ft_tag_set(ft_start_tag($doc, $u), "id", se_new_id($uc)));
 		return $out;
 	};
 
@@ -244,14 +244,14 @@
 	};
 
 	function se_op_tok ( $doc, $a ) {
-		list($k, $u) = se_find_u($doc, $a['u']); $ctr = se_id_counter($doc, "tok", "w-");
+		list($k, $u) = se_find_u($doc, $a['u']); $ctr = ft_id_counter($doc, "tok", "w-");
 		$r = se_tok_u($doc, $u, $ctr);
 		if ( !$r ) throw new Exception("this utterance is tokenized already");
 		return array($r);
 	};
 
 	function se_op_tok_who ( $doc, $a ) {
-		$out = array(); $ctr = se_id_counter($doc, "tok", "w-");
+		$out = array(); $ctr = ft_id_counter($doc, "tok", "w-");
 		foreach ( se_utterances($doc) as $u ) if ( se_who_is($u, $a['who'] ?? "") && ($r = se_tok_u($doc, $u, $ctr)) ) $out[] = $r;
 		if ( !$out ) throw new Exception("this speaker has no plain-text utterances");
 		return $out;
@@ -272,7 +272,7 @@
 		if ( !se_is_word($it) ) throw new Exception("this is not a word");
 		$parts = preg_split('/\s+/u', trim($a['text'] ?? ""), -1, PREG_SPLIT_NO_EMPTY);
 		if ( !$parts ) return se_op_delete($doc, $a);
-		$ctr = se_id_counter($doc, "tok", "w-"); $new = array();
+		$ctr = ft_id_counter($doc, "tok", "w-"); $new = array();
 		if ( $it['k'] === "word" ) {
 			foreach ( $parts as $j => $t ) $new[] = se_make_word($t, $j ? " " : $it['lead']);
 		} else {
@@ -282,10 +282,10 @@
 				$from = $cum; $cum += mb_strlen($t);
 				$pts = $ts && $ts[0] !== null && $ts[1] !== null ? array($ts[0] + ($ts[1] - $ts[0]) * $from / $total, $ts[0] + ($ts[1] - $ts[0]) * $cum / $total) : $ts;
 				if ( !$j ) {
-					$tag = se_tag_open(se_item_tag($it));
-					if ( count($parts) > 1 && $pts ) $tag = se_tag_set($tag, "end", sprintf("%.3f", $pts[1]));
-					$tag = se_tag_set($tag, "reviewed", "1");
-					$new[] = array("k" => "tok", "raw" => $tag . se_esc_text($t) . "</tok>", "lead" => $it['lead'], "tl" => strlen($tag), "text" => $t,
+					$tag = ft_tag_open(se_item_tag($it));
+					if ( count($parts) > 1 && $pts ) $tag = ft_tag_set($tag, "end", sprintf("%.3f", $pts[1]));
+					$tag = ft_tag_set($tag, "reviewed", "1");
+					$new[] = array("k" => "tok", "raw" => $tag . ft_esc_text($t) . "</tok>", "lead" => $it['lead'], "tl" => strlen($tag), "text" => $t,
 						"id" => $it['id'], "ts" => $pts, "node" => $it['node']);
 				} else {
 					$n = se_make_tok(se_new_id($ctr), $t, $pts, $conf);
@@ -311,7 +311,7 @@
 		if ( $i < 0 || $i > count($items) ) throw new Exception("no such place");
 		$parts = preg_split('/\s+/u', trim($a['text'] ?? ""), -1, PREG_SPLIT_NO_EMPTY);
 		if ( !$parts ) throw new Exception("nothing to insert");
-		$ctr = se_id_counter($doc, "tok", "w-"); $plain = $items && !se_tokenized($items); $new = array();
+		$ctr = ft_id_counter($doc, "tok", "w-"); $plain = $items && !se_tokenized($items); $new = array();
 		foreach ( $parts as $j => $t ) $new[] = $plain ? se_make_word($t) : se_make_tok(se_new_id($ctr), $t);
 		$new[0]['lead'] = $i === 0 ? "" : " ";
 		if ( $i === 0 && $items ) $items[0]['lead'] = " ";
@@ -327,13 +327,13 @@
 		if ( $x['k'] === "word" ) $m = se_make_word($text, $x['lead']);
 		else {
 			if ( $x['node']->kids || $y['node']->kids ) throw new Exception("these words have markup inside them");
-			$tag = se_tag_open(se_item_tag($x));
+			$tag = ft_tag_open(se_item_tag($x));
 			$ts = array($x['ts'][0] ?? null, $y['ts'][1] ?? ($x['ts'][1] ?? null));
-			if ( $ts[1] !== null && $ts[1] !== ($x['ts'][1] ?? null) ) $tag = se_tag_set($tag, "end", sprintf("%.3f", $ts[1]));
+			if ( $ts[1] !== null && $ts[1] !== ($x['ts'][1] ?? null) ) $tag = ft_tag_set($tag, "end", sprintf("%.3f", $ts[1]));
 			$cx = se_item_attr($x, "conf"); $cy = se_item_attr($y, "conf");
-			if ( $cx !== null && $cy !== null && (float)$cy < (float)$cx ) $tag = se_tag_set($tag, "conf", $cy);
-			$tag = se_tag_set($tag, "reviewed", "1");
-			$m = array("k" => "tok", "raw" => $tag . se_esc_text($text) . "</tok>", "lead" => $x['lead'], "tl" => strlen($tag), "text" => $text, "id" => $x['id'], "ts" => $ts, "node" => $x['node']);
+			if ( $cx !== null && $cy !== null && (float)$cy < (float)$cx ) $tag = ft_tag_set($tag, "conf", $cy);
+			$tag = ft_tag_set($tag, "reviewed", "1");
+			$m = array("k" => "tok", "raw" => $tag . ft_esc_text($text) . "</tok>", "lead" => $x['lead'], "tl" => strlen($tag), "text" => $text, "id" => $x['id'], "ts" => $ts, "node" => $x['node']);
 		};
 		array_splice($items, $i, 2, array($m));
 		return array(array($u->s, $u->e, se_u_raw($doc, $u, $items, $trail, se_u_times($u, $items))));

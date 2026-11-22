@@ -8,7 +8,7 @@ from .base import Diarizer, ProviderSpec
 
 class Pyannote(Diarizer):
     spec = ProviderSpec(
-        name="pyannote", family="pyannote", tasks=("diarize",),
+        name="pyannote", packages=("pyannote.audio>=4.0",), url="https://github.com/pyannote/pyannote-audio", family="pyannote", tasks=("diarize",),
         devices=("cuda", "mps", "cpu"), requires=("pyannote.audio", "torch"), needs_token=True,
         description="pyannote.audio 4.x pipelines (community-1): overlap-aware and exclusive turns.",
     )
