@@ -56,14 +56,19 @@ def _application(doc: Doc, rep: dict) -> str:
 
 
 def _header_edit(text: str, els: list, tags: list, app: str):
+    """The note goes into appInfo, else a new appInfo in encodingDesc, else a new encodingDesc in the teiHeader. An
+    empty element written as <x/> is opened up around it (it has no end tag to insert before)."""
     pos = {_local(el.tag): i for i, el in reversed(list(enumerate(els)))
            if _local(el.tag) in ("teiHeader", "encodingDesc", "appInfo")}
-    if "appInfo" in pos:
-        return xmlpatch.insert_edit(text, tags[pos["appInfo"]], app)
-    if "encodingDesc" in pos:
-        return xmlpatch.insert_edit(text, tags[pos["encodingDesc"]], f"<appInfo>{app}</appInfo>")
-    if "teiHeader" in pos:
-        return xmlpatch.insert_edit(text, tags[pos["teiHeader"]], f"<encodingDesc><appInfo>{app}</appInfo></encodingDesc>")
+    for name, wrap in (("appInfo", "{}"), ("encodingDesc", "<appInfo>{}</appInfo>"),
+                       ("teiHeader", "<encodingDesc><appInfo>{}</appInfo></encodingDesc>")):
+        if name not in pos:
+            continue
+        tag, inner = tags[pos[name]], wrap.format(app)
+        if tag.self_closing:
+            opened = text[tag.start:tag.end].rstrip(">").rstrip().rstrip("/").rstrip() + ">"
+            return (tag.start, tag.end, opened + inner + f"</{tag.name}>")
+        return xmlpatch.insert_edit(text, tag, inner)
     return None
 
 
@@ -168,12 +173,21 @@ def build(doc: Doc) -> tuple[bytes, dict]:
 
 
 def write(doc: Doc, path: str | Path) -> dict:
+    """Written to a temporary file next to it, then moved into place. The file keeps the mode of the one it replaces
+    (else the usual one for new files: mkstemp's own is owner-only, which a web server cannot read)."""
     data, rep = build(doc)
     path = Path(path)
+    if path.exists():
+        mode = path.stat().st_mode & 0o777
+    else:
+        umask = os.umask(0)
+        os.umask(umask)
+        mode = 0o666 & ~umask
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(data)
+        os.chmod(tmp, mode)
         os.replace(tmp, path)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
