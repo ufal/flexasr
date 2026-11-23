@@ -8,3 +8,6 @@ dev/
 tests/
 tmp/
 Old/
+
+# outputs of a non-commercial model (the header says so): local only
+data/fixtures/*.flexasr*.xml
