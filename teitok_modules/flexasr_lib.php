@@ -304,18 +304,34 @@ function fa_start(&$job) {
 function fa_result_info($xmlfile) {
 	// From the TEI header: which model produced each layer, with licence and restrictions;
 	// and how many tokens carry a confidence score.
+	// Read through TEITOK's TTXML, as its own pages read the file; with the xmlindexer-backed TTXML from the index
+	// (option readonly: also for the logged-in users this page is for), without parsing the whole transcription.
+	global $ttroot;
 	$info = array('layers' => array(), 'restricted' => array(), 'conf' => 0, 'toks' => 0, 'utts' => 0);
 	if ( !file_exists($xmlfile) ) return $info;
-	$xml = @simplexml_load_file($xmlfile);
-	if ( !$xml ) return $info;
-	foreach ( $xml->xpath('//appInfo/application') as $app ) {
+	if ( !class_exists('TTXML') ) {
+		if ( !$ttroot || !is_file("$ttroot/common/Sources/ttxml.php") ) return $info;
+		require_once("$ttroot/common/Sources/ttxml.php");
+	};
+	ob_start();
+	$tt = new TTXML(preg_replace('#^xmlfiles/#', '', $xmlfile), 0, 'readonly');
+	ob_end_clean();
+	if ( empty($tt->xh) && !is_object($tt->xml) ) return $info;   // not well-formed: nothing, as before
+	$apps = is_object($tt->header) ? $tt->header->xpath('.//appInfo/application') : array();
+	foreach ( $apps ?: array() as $app ) {
 		$desc = (string)$app->desc;
 		$info['layers'][] = array('type' => (string)$app['type'], 'provider' => (string)$app['ident'],
 			'model' => (string)$app->label, 'source' => (string)$app->ptr['target'], 'desc' => $desc);
 		if ( preg_match('/restricted: (.*)$/', $desc, $m) ) $info['restricted'][(string)$app->label] = $m[1];
 	};
-	$info['toks'] = count($xml->xpath('//tok'));
-	$info['conf'] = count($xml->xpath('//tok[@conf]'));
-	$info['utts'] = count($xml->xpath('//u'));
+	if ( method_exists($tt, 'elmcount') ) {
+		$info['toks'] = $tt->elmcount('tok');
+		$info['conf'] = $tt->elmcount('tok', 'conf');
+		$info['utts'] = $tt->elmcount('u');
+	} else {
+		$info['toks'] = count($tt->xpath('//tok') ?: array());
+		$info['conf'] = count($tt->xpath('//tok[@conf]') ?: array());
+		$info['utts'] = count($tt->xpath('//u') ?: array());
+	};
 	return $info;
 }
