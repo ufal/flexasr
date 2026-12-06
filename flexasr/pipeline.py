@@ -1,3 +1,5 @@
+# Part of flexasr core: replaced on every update. For another model or engine write a provider plugin (entry point
+# flexasr.providers) and a catalog entry; see AGENTS.md.
 """The pipeline: stages over a Doc, each model stage routed through the catalog.
 
     diarize → transcribe → align → assign → encode (verbatim only) → write

@@ -1,3 +1,5 @@
+# Part of flexasr core: replaced on every update. Writes TEITOK files that may hold hand corrections: do not change it
+# for a local need (see AGENTS.md).
 """TEITOK XML from a Doc: timed ``<u>`` and ``<tok>``, speakers and roles, verbatim elements.
 
 Follows the encoding of the existing TEITOK spoken corpora (dev/RESHAPE-2026-10.md §3.3b):

@@ -18,6 +18,8 @@ diarize → transcribe → align → assign speakers → encode (verbatim) → w
 - **Intermediate format.** Every stage reads and writes one JSON document (`flexasr-doc/1`), so stages can
   be re-run, resumed (`flexasr stage`), or done by other tools.
 
+<sub>For adaptations with an AI assistant, start from [AGENTS.md](AGENTS.md): it says where changes go so they survive updates.</sub>
+
 ## Models and licences
 
 flexasr hosts no models. The catalog records where each model can be downloaded (source, pinned revision,

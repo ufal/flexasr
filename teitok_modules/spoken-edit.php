@@ -1,4 +1,5 @@
 <?php
+// Part of flexasr core: replaced on every install. For local changes see https://github.com/ufal/flexasr/blob/main/AGENTS.md
 	// spoken-edit: a keyboard-driven correction editor for spoken transcripts (utterances with @who, timed tokens)
 	// index.php?action=spoken-edit&cid=FILE[&tid=TOKEN]     (id= works as cid=; tid= opens at that word; jmp= and jump= are tid=, as
 	//   in the waveform view)

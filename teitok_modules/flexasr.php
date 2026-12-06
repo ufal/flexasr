@@ -1,4 +1,5 @@
 <?php
+// Part of flexasr core: replaced on every install. For local changes see https://github.com/ufal/flexasr/blob/main/AGENTS.md
 // flexasr TEITOK module: run the flexasr speech recognition pipeline on audio in this corpus.
 //   index.php?action=flexasr                 recent tasks, start a new one
 //   index.php?action=flexasr&act=configure   models and settings for one audio file
