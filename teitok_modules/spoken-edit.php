@@ -15,7 +15,9 @@
 	// editing. With a login the editor itself; ?view=1 gives staff the viewer too. <spokenedit public="0"/> in settings.xml
 	// asks for a login for the viewer as well.
 	# anybody not logged in is a viewer (unless public="0"); a login goes through the usual check, so that editing stays staff-only
-	if ( $username || (string)getset('spokenedit/public') === "0" ) check_login(getset('flexasr/admin') ? 'admin' : 'user');     # any staff login, or only administrators with <flexasr admin="1"/> as for the flexasr page
+	$ownfile = !empty($annotator) && ($xmlfolder ?? "") == "workspaces/$annotator/xmlfiles";
+	if ( $ownfile ) check_login('annotator');
+	else if ( $username || (string)getset('spokenedit/public') === "0" ) check_login(getset('flexasr/admin') ? 'admin' : 'user');     # any staff login, or only administrators with <flexasr admin="1"/> as for the flexasr page
 	require_once(__DIR__ . "/spoken-edit-io.php");
 	require_once(__DIR__ . "/spoken-edit-scripts.php");
 	se_core("flexitools-guard.php");             # memory for a large transcript, and a JSON answer even when PHP dies (ft_guard, ft_json)
@@ -24,17 +26,20 @@
 
 	$se = getset('spokenedit', array());
 	# the file: cid (TEITOK's id of an XML file, from the Cartas PS days), or id, which means the same here
+	# who may save: an annotator on a file of their own workspace, or a TEITOK user
+	$mayedit = $ownfile || ($username && empty($annotator));
+	$wsq = (!empty($_REQUEST['workspace']) ? "&workspace=" . rawurlencode($_REQUEST['workspace']) : "");   # a chosen workspace goes with every request
 	$cid = $_GET['cid'] ?? ($_GET['id'] ?? "");
 	$path = se_path($cid);
 
-	if ( ($_GET['act'] ?? "") == "ping" ) se_json(array("user" => $username ? 1 : 0));
+	if ( ($_GET['act'] ?? "") == "ping" ) se_json(array("user" => $mayedit ? 1 : 0));
 	if ( !$path ) fatal("No such XML file: " . htmlspecialchars($cid));
 
 	if ( in_array($_GET['act'] ?? "", array("apply", "save")) ) {
 		ft_guard($path);
 		$in = json_decode(file_get_contents("php://input"), true);
 		if ( !is_array($in) || !isset($in['ops']) || !is_array($in['ops']) ) se_json(array("error" => "bad request"), 400);
-		if ( !$username ) se_json(array("error" => "not logged in"), 403);
+		if ( !$mayedit ) se_json(array("error" => "not logged in"), 403);
 		try {
 			$raw = $_GET['act'] == "save" ? se_save($path, $in['ops'], $in['hash'] ?? "") : se_run($path, $in['ops'], $in['hash'] ?? "");
 			se_json(se_model($raw));
@@ -44,13 +49,13 @@
 	};
 
 	$model = se_model(file_get_contents($path));
-	$readonly = !$username || isset($_GET['view']);
+	$readonly = !$mayedit || isset($_GET['view']);
 	$media = $model['media'];
 	if ( $media && !preg_match('#^(https?:)?//#', $media) && strpos($media, "/") === false ) $media = ($se['media'] ?? "Audio") . "/" . $media;
-	$cfg = array("cid" => $cid, "base" => "index.php?action=$action&cid=" . rawurlencode($cid), "audio" => $media,
+	$cfg = array("cid" => $cid, "base" => "index.php?action=$action&cid=" . rawurlencode($cid) . $wsq, "audio" => $media,
 		"tid" => preg_replace('/[^A-Za-z0-9_.:-]/', "", (string)($_GET['tid'] ?? ($_GET['jmp'] ?? ($_GET['jump'] ?? "")))),
-		"lowconf" => (float)($se['lowconf'] ?? 0.7), "canwrite" => $readonly ? 0 : 1, "readonly" => $readonly ? 1 : 0, "wave" => "index.php?action=wavesurfer&cid=" . rawurlencode($cid),
-		"waveedit" => !$readonly ? "index.php?action=wavesurfer&act=edit&cid=" . rawurlencode(preg_match('/\.xml$/i', $cid) ? $cid : "$cid.xml") : "");
+		"lowconf" => (float)($se['lowconf'] ?? 0.7), "canwrite" => $readonly ? 0 : 1, "readonly" => $readonly ? 1 : 0, "wave" => "index.php?action=wavesurfer&cid=" . rawurlencode($cid) . $wsq,
+		"waveedit" => !$readonly && empty($annotator) ? "index.php?action=wavesurfer&act=edit&cid=" . rawurlencode(preg_match('/\.xml$/i', $cid) ? $cid : "$cid.xml") . $wsq : "");   # not an annotator's editor
 	$cfgjson = json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
 	$modeljson = json_encode($model, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE);
 

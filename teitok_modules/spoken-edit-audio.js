@@ -1,7 +1,7 @@
 // spoken-edit: playing the recording from a word, and following the playback
 var SE = window.SE = window.SE || {};
 SE.audio = (function () {
-	var el = null, onTick = null, raf = 0, stopAt = null;
+	var el = null, wanted = 1, onTick = null, raf = 0, stopAt = null;
 	function tick () {
 		if ( !el ) return;
 		if ( stopAt !== null && el.currentTime >= stopAt ) { el.pause(); stopAt = null; }
@@ -12,7 +12,7 @@ SE.audio = (function () {
 		init: function ( url, cb ) {
 			onTick = cb;
 			if ( !url ) return false;
-			el = document.createElement("audio"); el.preload = "auto"; el.src = url;
+			el = document.createElement("audio"); el.preload = "auto"; el.src = url; el.playbackRate = wanted;
 			el.addEventListener("play", function () { if ( !raf ) raf = requestAnimationFrame(tick); });
 			el.addEventListener("pause", function () { tick(); });
 			el.addEventListener("error", function () { if ( onTick ) onTick(null, false, "The recording cannot be loaded"); });
@@ -33,6 +33,6 @@ SE.audio = (function () {
 			if ( el.paused ) { stopAt = null; if ( from !== undefined ) el.currentTime = Math.max(0, from - 0.15); el.play(); } else el.pause();
 		},
 		stop: function () { if ( el ) el.pause(); },
-		rate: function ( r ) { if ( el ) el.playbackRate = r; }
+		rate: function ( r ) { wanted = r; if ( el ) el.playbackRate = r; }
 	};
 })();

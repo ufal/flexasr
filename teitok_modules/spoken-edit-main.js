@@ -237,8 +237,17 @@ SE.main = (function () {
 			if ( c.audio ) {
 				bar.appendChild(el("span", "se-sep"));
 				bar.appendChild(button("▶ Play", "Space", actions.play));
-				var sp = el("select"); [["0.75", "0.75×"], ["1", "1×"], ["1.25", "1.25×"], ["1.5", "1.5×"]].forEach(function ( o ) { var x = el("option", "", o[1]); x.value = o[0]; if ( o[0] === "1" ) x.selected = true; sp.appendChild(x); });
-				sp.addEventListener("change", function () { SE.audio.rate(parseFloat(sp.value)); app.focus(); }); bar.appendChild(sp);
+				var speed = 1, spv = el("button", "", "1.0×");
+				try { var sv = parseFloat(localStorage.getItem("spoken-edit-speed")); if ( sv >= 0.5 && sv <= 2 ) speed = sv; } catch ( e ) {}
+				function setSpeed ( v ) {
+					speed = Math.min(2, Math.max(0.5, Math.round(v * 10) / 10)); SE.audio.rate(speed); spv.textContent = speed.toFixed(1) + "×";
+					try { localStorage.setItem("spoken-edit-speed", String(speed)); } catch ( e ) {}
+				}
+				spv.type = "button"; spv.title = "playback speed; click to reset to 1×"; spv.style.minWidth = "3.6em";
+				spv.addEventListener("click", function () { setSpeed(1); app.focus(); });
+				bar.appendChild(button("−", "slower (10%)", function () { setSpeed(speed - 0.1); })); bar.appendChild(spv);
+				bar.appendChild(button("+", "faster (10%)", function () { setSpeed(speed + 0.1); }));
+				setSpeed(speed);
 			}
 			if ( d.hasconf ) {
 				bar.appendChild(el("span", "se-sep"));
