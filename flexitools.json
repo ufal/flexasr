@@ -6,24 +6,88 @@
   "repo": "ufal/flexasr",
   "manifest": "flexasr-teitok",
   "requires": [
-    {"component": "flexitools", "why": "the job runner and the guard of the pages", "fix": "Install flexitools-core first (its install.sh and teitok_modules/install-flexitools.pl)"},
-    {"component": "ttxmlcore", "why": "the editor reads and saves transcripts through it", "fix": "Copy ttxmlcore's Sources/*.php into TEITOK's common/Sources (or the modules layer)"}
+    {
+      "component": "flexitools",
+      "why": "the job runner and the guard of the pages",
+      "fix": "Install flexitools-core first (its install.sh and teitok_modules/install-flexitools.pl)"
+    },
+    {
+      "component": "ttxmlcore",
+      "why": "the editor reads and saves transcripts through it",
+      "present": {
+        "type": "file_in_layer",
+        "kind": "Sources",
+        "file": "ttxmlcore.php",
+        "fix": "Copy ttxmlcore's Sources/*.php into TEITOK's common/Sources (or the modules layer)"
+      },
+      "fix": "Copy ttxmlcore's Sources/*.php into TEITOK's common/Sources (or the modules layer)"
+    }
   ],
   "install": {
-    "text": "In the flexasr checkout, as the account that runs the tools:",
-    "commands": ["pip install -e .", "flexasr install wrapper", "sudo perl teitok_modules/install-flexasr.pl"]
+    "text": "In the account that runs the tools. flexasr needs flexitools-core in the same Python environment, and it is not on PyPI: install it from its checkout first.",
+    "commands": [
+      "pip install /path/to/flexitools-core",
+      "pip install -e .",
+      "flexasr install wrapper",
+      "sudo perl teitok_modules/install-flexasr.pl"
+    ]
   },
   "checks": [
-    {"id": "command", "title": "The flexasr command", "type": "command_runs", "command": "flexasr", "setting": "flexasr/bin", "args": "--version",
-     "fix": "flexasr install wrapper, with the command on the web server user's PATH; or set <flexasr bin=\"/full/path/flexasr\"/> in the project settings"},
-    {"id": "pages", "title": "TEITOK pages", "type": "files_present", "kind": "Sources",
-     "files": ["flexasr.php", "flexasr_lib.php", "flexasr-ttxmlcore.php", "spoken-edit.php", "spoken-edit-doc.php", "spoken-edit-estimate.php", "spoken-edit-io.php", "spoken-edit-items.php", "spoken-edit-model.php", "spoken-edit-ops.php", "spoken-edit-scripts.php", "spoken-edit-speakers.php"],
-     "fix": "sudo perl teitok_modules/install-flexasr.pl"},
-    {"id": "installed", "title": "Installed from one version", "type": "manifest_current", "component": "flexasr-teitok", "level": "warn",
-     "fix": "sudo perl teitok_modules/install-flexasr.pl"},
-    {"id": "audio", "title": "The audio folder of this project", "type": "folder_exists", "setting": "files/audio/folder", "path": "Audio", "level": "warn",
-     "fix": "Create it, or set files/audio/folder in the project settings"},
-    {"id": "tmp", "title": "A folder for the jobs", "type": "folder_writable", "path": "tmp",
-     "fix": "The web server must be able to write in tmp/ of the project (jobs are kept in tmp/flexasr-jobs)"}
+    {
+      "id": "command",
+      "title": "The flexasr command",
+      "type": "command_runs",
+      "command": "flexasr",
+      "setting": "flexasr/bin",
+      "args": "--version",
+      "fix": "If it says \"No module named 'flexitools_core'\": install flexitools-core into the same environment (pip install /path/to/flexitools-core). Otherwise: flexasr install wrapper, with the command on the web server user's PATH; or set <flexasr bin=\"/full/path/flexasr\"/> in the project settings"
+    },
+    {
+      "id": "pages",
+      "title": "TEITOK pages",
+      "type": "files_present",
+      "kind": "Sources",
+      "files": [
+        "flexasr.php",
+        "flexasr_lib.php",
+        "flexasr-ttxmlcore.php",
+        "spoken-edit.php",
+        "spoken-edit-doc.php",
+        "spoken-edit-estimate.php",
+        "spoken-edit-io.php",
+        "spoken-edit-items.php",
+        "spoken-edit-model.php",
+        "spoken-edit-ops.php",
+        "spoken-edit-scripts.php",
+        "spoken-edit-speakers.php"
+      ],
+      "fix": "sudo perl teitok_modules/install-flexasr.pl"
+    },
+    {
+      "id": "installed",
+      "title": "Installed from one version",
+      "type": "manifest_current",
+      "component": "flexasr-teitok",
+      "level": "warn",
+      "fix": "sudo perl teitok_modules/install-flexasr.pl"
+    },
+    {
+      "id": "audio",
+      "title": "The audio folder of this project (per project)",
+      "type": "folder_exists",
+      "setting": "files/audio/folder",
+      "path": "Audio",
+      "level": "warn",
+      "fix": "Create it, or set files/audio/folder in the project settings",
+      "scope": "project"
+    },
+    {
+      "id": "tmp",
+      "title": "A folder for the jobs (per project)",
+      "type": "folder_writable",
+      "path": "tmp",
+      "fix": "The web server must be able to write in tmp/ of the project (jobs are kept in tmp/flexasr-jobs)",
+      "scope": "project"
+    }
   ]
 }
