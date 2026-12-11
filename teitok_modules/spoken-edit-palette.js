@@ -9,7 +9,7 @@ SE.palette = (function () {
 		["Word", ["edit", "insertBefore", "insertAfter", "delete", "join", "extract"]],
 		["Speaker", "speakers"],
 		["Audio", ["play", "playUtt", "stop", "adjust"], "audio"],
-		["Uncertain words", ["toggleConf", "nextLow", "prevLow", "accept"], "conf"],
+		["Checking", ["toggleConf", "nextLow", "prevLow", "accept", "acceptU"], "conf"],
 		["File", ["undo", "redo", "save", "fullscreen"]]
 	];
 	var SHORT = {
@@ -19,7 +19,7 @@ SE.palette = (function () {
 		detok: "detokenize", tokenize: "tokenize", detokAll: "detokenize speaker", tokAll: "tokenize speaker",
 		edit: "edit", insertBefore: "insert before", insertAfter: "insert after", delete: "delete", join: "join with next",
 		play: "play / pause", playUtt: "play utterance", stop: "stop", adjust: "adjust times",
-		toggleConf: "show / hide marking", nextLow: "next uncertain", prevLow: "previous uncertain", accept: "accept",
+		toggleConf: "show / hide marking", nextLow: "next uncertain", prevLow: "previous uncertain", accept: "verify word / selection", acceptU: "verify utterance",
 		undo: "undo", redo: "redo", save: "save", fullscreen: "full screen"
 	};
 	var KEY = "spoken-edit-palette", opts, win, body, toggleB, buttons = {}, speakerBox, pos = { x: null, y: null, open: false };

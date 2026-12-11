@@ -28,6 +28,7 @@ FIXTURE = HERE.parent / "data" / "fixtures" / "interview-fr-tts.wav"
 def sample_project(proj: Path) -> None:
     (proj / "Audio").mkdir(parents=True, exist_ok=True)
     (proj / "xmlfiles").mkdir(exist_ok=True)
+    (proj / "backups").mkdir(exist_ok=True)        # TEITOK keeps a backup of a file it saves
     jobs = proj / "tmp" / "flexasr-jobs"
     jobs.mkdir(parents=True, exist_ok=True)
     if FIXTURE.exists():
@@ -96,7 +97,7 @@ def main() -> int:
     editor_sample(proj)
     env = {**os.environ, "FA_PREVIEW_PROJ": str(proj), "FA_BIN": a.bin, "FA_RESTRICTED": "1", "FA_LANGUAGE": "fra"}
     print(f"flexasr TEITOK module preview: http://127.0.0.1:{a.port}/index.php?action=flexasr   (project: {proj})", flush=True)
-    print(f"transcript editor: http://127.0.0.1:{a.port}/index.php?action=spoken-edit&cid=editor-demo-conf", flush=True)
+    print(f"transcript editor: http://127.0.0.1:{a.port}/index.php?action=spoken-edit&act=edit&cid=editor-demo-conf", flush=True)
     return subprocess.call(["php", "-S", f"127.0.0.1:{a.port}", "-t", str(proj), str(HERE / "teitok_preview" / "router.php")], env=env)
 
 

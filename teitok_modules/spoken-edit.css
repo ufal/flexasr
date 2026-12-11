@@ -41,6 +41,7 @@
 .se-noconf .se-low { background: none; border-bottom-color: transparent; }
 .se-bar button.se-pressed, .se-pal-row button.se-on { background: #e3edff; border-color: var(--se-sel); }
 .se-rv { border-bottom: 2px solid #2e7d32; }
+.se-done .se-time::after { content: " ✓"; color: #2e7d32; }
 .se-cur { outline: 2px solid var(--se-sel); background: #dbe8ff; }
 .se-now { background: #ffe8a3; }
 .se-edit { font: inherit; border: 1px solid var(--se-sel); border-radius: 3px; padding: 0 2px; }

@@ -12,11 +12,12 @@ SE.view = (function () {
 		data.speakers.forEach(function ( p, n ) { if ( p.id === who ) k = n; });
 		return PALETTE[k % PALETTE.length];
 	}
-	function uncertain ( it ) { return it.c !== undefined && it.c < lowconf && !it.rv; }
+	function uncertain ( it, u ) { return it.c !== undefined && it.c < lowconf && !it.rv && !(u && u.rv); }
 
-	function drawItem ( it, ui, ii ) {
+	function drawItem ( it, ui, ii, u ) {
+		var rv = it.rv || (u && u.rv);
 		var s;
-		if ( it.k === "tok" || it.k === "word" ) { s = el("span", "se-w", it.t); if ( uncertain(it) ) { s.classList.add("se-low"); s.style.setProperty("--se-conf", (1 - it.c / lowconf).toFixed(2)); s.title = "confidence " + it.c.toFixed(2); } else if ( it.c !== undefined ) s.title = "confidence " + it.c.toFixed(2); if ( it.rv ) s.classList.add("se-rv"); if ( it.k === "word" ) s.classList.add("se-plainw"); }
+		if ( it.k === "tok" || it.k === "word" ) { s = el("span", "se-w", it.t); if ( !rv && uncertain(it) ) { s.classList.add("se-low"); s.style.setProperty("--se-conf", (1 - it.c / lowconf).toFixed(2)); s.title = "confidence " + it.c.toFixed(2); } else if ( it.c !== undefined && !rv ) s.title = "confidence " + it.c.toFixed(2); if ( rv ) { if ( it.rv && !(u && u.rv) ) s.classList.add("se-rv"); s.title = "verified"; } if ( it.k === "word" ) s.classList.add("se-plainw"); }
 		else if ( it.k === "pause" ) s = el("span", "se-pause", "⏸" + (it.x && it.x.dur ? " " + parseFloat(it.x.dur).toFixed(1) : ""));
 		else if ( it.k === "vocal" ) s = el("span", "se-vocal", "♪ " + (it.t || (it.x && it.x.orig) || "vocal"));
 		else if ( it.k === "incident" ) s = el("span", "se-vocal", "⚑ " + (it.t || "incident"));
@@ -30,10 +31,12 @@ SE.view = (function () {
 	function drawU ( data, u, ui ) {
 		var row = el("div", "se-u"), who = el("button", "se-who", u.who || "?");
 		row.dataset.u = ui;
+		var toks = u.items.filter(function ( it ) { return it.k === "tok"; });
+		if ( toks.length && (u.rv || toks.every(function ( it ) { return it.rv; })) ) row.classList.add("se-done");
 		who.style.background = color(data, u.who); who.title = "speaker (1–9 to change)"; who.dataset.u = ui; who.dataset.act = "who";
 		row.appendChild(el("span", "se-time", fmt(u.s))); row.appendChild(who);
 		var body = el("div", "se-body"); if ( u.plain ) body.classList.add("se-plain");
-		u.items.forEach(function ( it, ii ) { body.appendChild(drawItem(it, ui, ii)); });
+		u.items.forEach(function ( it, ii ) { body.appendChild(drawItem(it, ui, ii, u)); });
 		if ( !u.items.length ) body.appendChild(el("span", "se-empty", "—"));
 		row.appendChild(body);
 		return row;
@@ -86,7 +89,7 @@ SE.view = (function () {
 		// the uncertain words, least certain first: array of {u, i, c}
 		uncertainList: function () {
 			var out = [];
-			SE.model.data().us.forEach(function ( u, ui ) { u.items.forEach(function ( it, ii ) { if ( uncertain(it) ) out.push({ u: ui, i: ii, c: it.c }); }); });
+			SE.model.data().us.forEach(function ( u, ui ) { u.items.forEach(function ( it, ii ) { if ( uncertain(it, u) ) out.push({ u: ui, i: ii, c: it.c }); }); });
 			out.sort(function ( a, b ) { return a.c - b.c; });
 			return out;
 		},

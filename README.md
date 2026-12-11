@@ -189,13 +189,14 @@ restricted-licence models by default (for an academic corpus; the licence condit
 
 ### The transcript editor (spoken-edit)
 
-`index.php?action=spoken-edit&cid=FILE` is a keyboard-driven editor for transcripts: utterances with speakers and timed
+`index.php?action=spoken-edit&cid=FILE&act=edit` is a keyboard-driven editor for transcripts (for logged-in staff, and annotators on files of their own workspace): utterances with speakers and timed
 words, uncertain words marked (when the transcription has confidences), audio playback from any word, split/merge/move of
-utterances, speaker changes, full screen (`f`), and a window with all actions and keys (`?`). Edits are saved as splices
-of the original XML, so everything else in the file stays byte-for-byte as it was.
+utterances, speaker changes, full screen (`f`), and a window with all actions and keys (`?`). Edits are saved through ttxmlcore (TEITOK's XML access for large files; it is found in the TEITOK layers like any other file of a layer, e.g. installed in the modules layer, TT_MODULES, together with xmlindexer):
+only the bytes of what was changed are rewritten, the rest of the file stays exactly as it was. `a` marks the selected words (or the word) as verified, `A` the whole
+utterance; verified words no longer count as uncertain, and the editor shows how many utterances are verified.
 
-It is also a **viewer**: everybody, with or without a login, gets the same display with the keys for moving, playing and
-full screen, and no editing; staff get the editor, and the viewer with `&view=1`. `<spokenedit public="0"/>` in the
+Without `&act=edit` it is a **viewer**: everybody, with or without a login, gets the same display with the keys for moving, playing and
+full screen, and no editing. `<spokenedit public="0"/>` in the
 project's `settings.xml` asks for a staff login for the viewer as well.
 
 ## Adding a model or provider

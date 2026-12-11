@@ -1,44 +1,26 @@
 <?php
 	// spoken-edit: the content of an utterance as a list of items (words, pauses, vocal sounds …), each with the
 	// whitespace in front of it ("lead"), so that items can be moved, cut and joined without touching anything else.
-	// An item is array( k, raw, lead, tl, text, id, ts ):
-	//   k    'tok' | 'word' (a word of plain text) | the element's name ('pause', 'vocal', 'del' …) | 'other' (text with comments)
-	//   raw  the item's text as in the file; tl: the length of its start tag inside raw (elements)
-	//   text what it says (words, and elements with words in them), id, ts: array(start, end) or null
+	// An item is array( k, lead, text, id, ts, node ):
+	//   k    'tok' | 'word' (a word of plain text) | the element's name ('pause', 'vocal', 'del' …) | 'other' (a comment, CDATA or processing instruction)
+	//   lead the whitespace in front of it; text what it says (words, and elements with words in them), id, ts: array(start, end) or null
+	//   node the DOM node of an element or an 'other' item; null for a word of plain text (it is made into text when the utterance is put together)
 
-	function se_items ( $doc, $u ) {
-		$raw = $doc['raw']; $items = array(); $lead = "";
-		if ( $u->ce === null ) return array(array(), "");
-		$pos = $u->te;
-		foreach ( $u->kids as $k ) {
-			se_gap($raw, $pos, $k->s, $items, $lead);
-			$words = array();
-			foreach ( array_merge(array($k), ft_descendants($k)) as $d ) if ( $d->name === "tok" && $d->ce !== null ) $words[] = ft_node_text($doc, $d);
-			$items[] = array("k" => $k->name, "raw" => ft_node_raw($doc, $k), "lead" => $lead, "tl" => $k->te - $k->s,
-				"text" => $k->name === "tok" ? $words[0] ?? "" : implode(" ", $words), "id" => $k->attrs['id'] ?? "",
-				"ts" => se_node_times($k), "node" => $k);
-			$lead = ""; $pos = $k->e;
+	function se_items ( $u ) {
+		$items = array(); $lead = "";
+		foreach ( iterator_to_array($u->childNodes) as $k ) {
+			if ( $k instanceof DOMElement ) {
+				$words = array();
+				foreach ( array_merge(array($k), iterator_to_array($k->getElementsByTagName("tok"))) as $d ) if ( $d->nodeName === "tok" ) $words[] = $d->textContent;
+				$items[] = array("k" => $k->nodeName, "lead" => $lead, "text" => $k->nodeName === "tok" ? $words[0] ?? "" : implode(" ", $words),
+					"id" => $k->getAttribute("id"), "ts" => se_node_times($k), "node" => $k);
+				$lead = "";
+			} else if ( $k instanceof DOMCdataSection || $k instanceof DOMComment || $k instanceof DOMProcessingInstruction ) {
+				$items[] = array("k" => "other", "lead" => $lead, "text" => "", "id" => "", "ts" => null, "node" => $k);
+				$lead = "";
+			} else if ( $k instanceof DOMText ) se_gap_text($k->data, $items, $lead);
 		};
-		se_gap($raw, $pos, $u->ce, $items, $lead);
 		return array($items, $lead);
-	};
-
-	# The text between two elements: whitespace (becomes the lead of what follows), plain words, and comments, CDATA or
-	# processing instructions (each one opaque item)
-	function se_gap ( $raw, $from, $to, &$items, &$lead ) {
-		$gap = substr($raw, $from, $to - $from);
-		while ( $gap !== "" ) {
-			$lt = strpos($gap, "<");
-			$text = $lt === false ? $gap : substr($gap, 0, $lt);
-			se_gap_text($text, $items, $lead);
-			if ( $lt === false ) return;
-			$gap = substr($gap, $lt);
-			$close = substr($gap, 0, 4) === "<!--" ? "-->" : (substr($gap, 0, 9) === "<![CDATA[" ? "]]>" : "?>");
-			$end = strpos($gap, $close);
-			$end = $end === false ? strlen($gap) : $end + strlen($close);
-			$items[] = array("k" => "other", "raw" => substr($gap, 0, $end), "lead" => $lead, "tl" => 0, "text" => "", "id" => "", "ts" => null);
-			$lead = ""; $gap = substr($gap, $end);
-		};
 	};
 
 	function se_gap_text ( $text, &$items, &$lead ) {
@@ -46,27 +28,27 @@
 		preg_match_all('/[ \t\r\n]+|[^ \t\r\n]+/', $text, $m);
 		foreach ( $m[0] as $piece ) {
 			if ( trim($piece, " \t\r\n") === "" ) { $lead .= $piece; continue; };
-			$items[] = array("k" => "word", "raw" => $piece, "lead" => $lead, "tl" => 0, "text" => ft_unesc($piece), "id" => "", "ts" => null);
+			$items[] = array("k" => "word", "lead" => $lead, "text" => $piece, "id" => "", "ts" => null, "node" => null);
 			$lead = "";
 		};
 	};
 
 	function se_is_word ( $it ) { return $it['k'] === "tok" || $it['k'] === "word"; };
-	function se_has_words ( $it ) { return $it['k'] === "tok" || $it['k'] === "word" || ($it['text'] !== "" && isset($it['node']) && $it['k'] !== "vocal" && $it['k'] !== "incident"); };
+	function se_has_words ( $it ) { return $it['k'] === "tok" || $it['k'] === "word" || ($it['text'] !== "" && $it['node'] !== null && $it['k'] !== "vocal" && $it['k'] !== "incident"); };
 	function se_tokenized ( $items ) { foreach ( $items as $it ) if ( $it['k'] === "tok" ) return true; return false; };
 
-	function se_items_raw ( $items ) { $o = ""; foreach ( $items as $it ) $o .= $it['lead'] . $it['raw']; return $o; };
-
-	# The utterance as text: start tag (with changes), items, trailing whitespace, end tag
-	function se_u_raw ( $doc, $u, $items, $trail, $set = array(), $close = null ) {
-		$tag = ft_start_tag($doc, $u);
-		foreach ( $set as $k => $v ) $tag = ft_tag_set($tag, $k, $v);
-		$tag = ft_tag_open($tag);
-		if ( $close === null ) $close = $u->ce !== null ? substr($doc['raw'], $u->ce, $u->e - $u->ce) : "</u>";
-		return $tag . se_items_raw($items) . $trail . $close;
+	# The utterance put together from its items (its children are replaced), the trailing whitespace, and attribute changes
+	function se_u_fill ( $u, $items, $trail, $set = array() ) {
+		$dom = $u->ownerDocument;
+		while ( $u->firstChild ) $u->removeChild($u->firstChild);
+		foreach ( $items as $it ) {
+			if ( $it['lead'] !== "" ) $u->appendChild($dom->createTextNode($it['lead']));
+			$u->appendChild($it['node'] !== null ? $it['node'] : $dom->createTextNode($it['text']));
+		};
+		if ( $trail !== "" ) $u->appendChild($dom->createTextNode($trail));
+		se_set_attrs($u, $set);
 	};
 
-	# The attribute changes that make the utterance's start and end those of its content (only when they differ)
 	# The earliest start and the latest end among the items' own times: array(start, end), null where there are none
 	function se_items_span ( $items ) {
 		$s = null; $e = null;
@@ -78,41 +60,39 @@
 		return array($s, $e);
 	};
 
+	# The attribute changes that make the utterance's start and end those of its content (only when they differ)
 	function se_u_times ( $u, $items, $abs = false ) {
 		list($s, $e) = se_items_span($items);
 		$set = array();
 		foreach ( array("start" => $s, "end" => $e) as $k => $v ) {
 			if ( $v === null ) { if ( $abs ) $set[$k] = null; continue; };
-			$old = $abs ? null : ($u->attrs[$k] ?? null);
+			$old = $abs ? null : se_attr($u, $k);
 			if ( $old === null || !is_numeric($old) || abs((float)$old - $v) > 0.0005 ) $set[$k] = sprintf("%.3f", $v);
 		};
 		return $set;
 	};
 
-	function se_item_tag ( $it ) { return substr($it['raw'], 0, $it['tl']); };
-	function se_item_attr ( $it, $name ) { return ($it['node']->attrs[$name] ?? null); };
-	function se_item_set_tag ( $it, $tag ) { $it['raw'] = $tag . substr($it['raw'], $it['tl']); $it['tl'] = strlen($tag); return $it; };
-	function se_item_set_attr ( $it, $name, $value ) { return se_item_set_tag($it, ft_tag_set(se_item_tag($it), $name, $value)); };
+	function se_item_attr ( $it, $name ) { return se_attr($it['node'], $name); };
+	function se_item_set_attr ( $it, $name, $value ) { if ( $it['node'] instanceof DOMElement ) $it['node']->setAttribute($name, $value); return $it; };
 
 	function se_new_id ( &$ctr ) { return $ctr[0] . $ctr[1]++; };
 
-	function se_make_tok ( $id, $text, $ts = null, $conf = null, $lead = " " ) {
-		$a = " id=\"" . ft_esc_attr($id) . "\"";
-		if ( $ts && $ts[0] !== null ) $a .= " start=\"" . sprintf("%.3f", $ts[0]) . "\"";
-		if ( $ts && $ts[1] !== null ) $a .= " end=\"" . sprintf("%.3f", $ts[1]) . "\"";
-		if ( $conf !== null ) $a .= " conf=\"" . ft_esc_attr($conf) . "\"";
-		$tag = "<tok$a>";
-		return array("k" => "tok", "raw" => $tag . ft_esc_text($text) . "</tok>", "lead" => $lead, "tl" => strlen($tag), "text" => $text, "id" => $id, "ts" => $ts,
-			"node" => (object)array("attrs" => array("id" => $id, "conf" => $conf), "kids" => array()));
+	function se_make_tok ( $dom, $id, $text, $ts = null, $conf = null, $lead = " " ) {
+		$n = $dom->createElement("tok"); $n->setAttribute("id", $id);
+		if ( $ts && $ts[0] !== null ) $n->setAttribute("start", sprintf("%.3f", $ts[0]));
+		if ( $ts && $ts[1] !== null ) $n->setAttribute("end", sprintf("%.3f", $ts[1]));
+		if ( $conf !== null ) $n->setAttribute("conf", $conf);
+		$n->appendChild($dom->createTextNode($text));
+		return array("k" => "tok", "lead" => $lead, "text" => $text, "id" => $id, "ts" => $ts, "node" => $n);
 	};
 
 	function se_make_word ( $text, $lead = " " ) {
-		return array("k" => "word", "raw" => ft_esc_text($text), "lead" => $lead, "tl" => 0, "text" => $text, "id" => "", "ts" => null);
+		return array("k" => "word", "lead" => $lead, "text" => $text, "id" => "", "ts" => null, "node" => null);
 	};
 
 	# Plain text -> tokens: punctuation at the edges of a word becomes its own token (written together with the word);
 	# apostrophes and hyphens inside a word stay. The first item gets the lead given.
-	function se_tokenize_text ( $text, &$ctr, $lead = " " ) {
+	function se_tokenize_text ( $dom, $text, &$ctr, $lead = " " ) {
 		$parts = array();
 		if ( preg_match('/^([\p{Ps}\p{Pi}"¿¡]*)(.*?)([\p{Pe}\p{Pf}"“”.,;:!?…]*)$/us', $text, $m) && $m[2] !== "" ) {
 			if ( $m[1] !== "" ) $parts[] = $m[1];
@@ -120,17 +100,17 @@
 			if ( $m[3] !== "" ) $parts[] = $m[3];
 		} else $parts[] = $text;
 		$out = array();
-		foreach ( $parts as $k => $t ) $out[] = se_make_tok(se_new_id($ctr), $t, null, null, $k === 0 ? $lead : "");
+		foreach ( $parts as $k => $t ) $out[] = se_make_tok($dom, se_new_id($ctr), $t, null, null, $k === 0 ? $lead : "");
 		return $out;
 	};
 
 	# Items going to another utterance take its form: plain text where it has no tokens, tokens where it has them
-	function se_adapt ( $moving, $dest, &$ctr ) {
+	function se_adapt ( $dom, $moving, $dest, &$ctr ) {
 		$mode = se_tokenized($dest) ? "tok" : (count(array_filter($dest, 'se_is_word')) ? "plain" : "keep");
 		$out = array();
 		foreach ( $moving as $it ) {
-			if ( $mode === "plain" && $it['k'] === "tok" ) { $w = se_make_word($it['text'], $it['lead']); $out[] = $w; }
-			else if ( $mode === "tok" && $it['k'] === "word" ) foreach ( se_tokenize_text($it['text'], $ctr, $it['lead']) as $t ) $out[] = $t;
+			if ( $mode === "plain" && $it['k'] === "tok" ) $out[] = se_make_word($it['text'], $it['lead']);
+			else if ( $mode === "tok" && $it['k'] === "word" ) foreach ( se_tokenize_text($dom, $it['text'], $ctr, $it['lead']) as $t ) $out[] = $t;
 			else $out[] = $it;
 		};
 		return $out;
@@ -143,13 +123,11 @@
 		return array_merge($a, $b);
 	};
 
-	# An utterance's words as plain text: tokens written as text, words inside an element too
-	function se_flatten ( $doc, $n ) {
-		$raw = $doc['raw'];
-		if ( $n->name === "tok" ) return ft_esc_text(ft_node_text($doc, $n));
-		if ( $n->ce === null ) return ft_node_raw($doc, $n);
-		$out = substr($raw, $n->s, $n->te - $n->s); $pos = $n->te;
-		foreach ( $n->kids as $k ) { $out .= substr($raw, $pos, $k->s - $pos) . se_flatten($doc, $k); $pos = $k->e; };
-		return $out . substr($raw, $pos, $n->e - $pos);
+	# An element's tokens written as plain text, in place (words inside an element too)
+	function se_flatten ( $n ) {
+		$dom = $n->ownerDocument;
+		if ( $n->nodeName === "tok" ) return $dom->createTextNode($n->textContent);
+		foreach ( iterator_to_array($n->childNodes) as $k ) if ( $k instanceof DOMElement ) $n->replaceChild(se_flatten($k), $k);
+		return $n;
 	};
 ?>

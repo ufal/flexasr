@@ -5,47 +5,45 @@
 
 	function se_num ( $v ) { return is_numeric($v) ? (float)$v : null; };
 
-	function se_item_json ( $it, $doc ) {
+	function se_item_json ( $it ) {
 		$o = array("k" => $it['k'], "t" => $it['text'], "g" => $it['lead'] === "" ? 1 : 0);
-		if ( !isset($it['node']) || !is_object($it['node']) ) return $o;
-		$at = $it['node']->attrs;
+		if ( !($it['node'] instanceof DOMElement) ) return $o;
+		$n = $it['node'];
 		if ( $it['id'] !== "" ) $o['id'] = $it['id'];
 		if ( $it['ts'] ) { $o['s'] = $it['ts'][0]; $o['e'] = $it['ts'][1]; };
-		if ( isset($at['conf']) && is_numeric($at['conf']) ) $o['c'] = (float)$at['conf'];
-		if ( isset($at['reviewed']) ) $o['rv'] = 1;
-		foreach ( array("reason", "type", "dur", "orig") as $x ) if ( isset($at[$x]) ) $o['x'][$x] = $at[$x];
+		$c = se_attr($n, "conf");
+		if ( $c !== null && is_numeric($c) ) $o['c'] = (float)$c;
+		if ( $n->hasAttribute("reviewed") ) $o['rv'] = 1;
+		foreach ( array("reason", "type", "dur", "orig") as $x ) if ( $n->hasAttribute($x) ) $o['x'][$x] = $n->getAttribute($x);
 		if ( $it['k'] === "vocal" || $it['k'] === "incident" ) {
-			foreach ( $it['node']->kids as $kid ) if ( $kid->name === "desc" ) $o['t'] = trim(ft_node_text($doc, $kid));
+			foreach ( $n->childNodes as $kid ) if ( $kid instanceof DOMElement && $kid->nodeName === "desc" ) $o['t'] = trim($kid->textContent);
 		};
 		return $o;
 	};
 
-	function se_model ( $raw ) {
-		$doc = ft_parse($raw);
-		if ( !$doc ) throw new Exception("the document does not parse");
-		$us = array(); $need = 0;
-		foreach ( se_utterances($doc) as $u ) {
-			list($items, $trail) = se_items($doc, $u);
-			if ( !isset($u->attrs['id']) ) $need++;
-			$us[] = array("id" => $u->attrs['id'] ?? "", "who" => ltrim($u->attrs['who'] ?? "", "#"),
-				"s" => se_num($u->attrs['start'] ?? null), "e" => se_num($u->attrs['end'] ?? null),
+	# The model of a document ($hash: what the editor sends back to show which version it started from)
+	function se_model ( $dom, $hash ) {
+		$us = array(); $need = 0;     # an utterance marked reviewed has all its words verified: the words carry no mark then
+		foreach ( se_utterances($dom) as $u ) {
+			list($items, $trail) = se_items($u);
+			if ( !$u->hasAttribute("id") ) $need++;
+			$us[] = array("id" => se_attr($u, "id") ?? "", "who" => ltrim(se_attr($u, "who") ?? "", "#"),
+				"s" => se_num(se_attr($u, "start")), "e" => se_num(se_attr($u, "end")),
 				"plain" => !se_tokenized($items) && count(array_filter($items, 'se_is_word')) > 0,
-				"items" => array_map(function ( $it ) use ( $doc ) { return se_item_json($it, $doc); }, $items));
+				"items" => array_map('se_item_json', $items), "rv" => $u->hasAttribute("reviewed") ? 1 : 0);
 		};
 		$people = array(); $count = array();
 		foreach ( $us as $u ) $count[$u['who']] = ($count[$u['who']] ?? 0) + 1;
-		foreach ( se_persons($doc) as $p ) {
-			list($pn, $name) = se_person_name($doc, $p); $id = se_person_id($p);
-			$people[] = array("id" => $id, "role" => $p->attrs['role'] ?? "", "n" => $p->attrs['n'] ?? "", "name" => $name, "count" => $count[$id] ?? 0);
+		foreach ( se_persons($dom) as $p ) {
+			list($pn, $name) = se_person_name($p); $id = se_person_id($p);
+			$people[] = array("id" => $id, "role" => se_attr($p, "role") ?? "", "n" => se_attr($p, "n") ?? "", "name" => $name, "count" => $count[$id] ?? 0);
 			unset($count[$id]);
 		};
 		foreach ( $count as $id => $c ) if ( $id !== "" ) $people[] = array("id" => $id, "role" => "", "n" => "", "name" => "", "count" => $c, "unlisted" => 1);
 		$media = null; $title = "";
-		foreach ( $doc['all'] as $n ) {
-			if ( $n->name === "media" && $media === null && isset($n->attrs['url']) ) $media = $n->attrs['url'];
-			if ( $n->name === "title" && $title === "" ) $title = trim(ft_node_text($doc, $n));
-		};
-		return array("hash" => sha1($raw), "title" => $title, "media" => $media, "speakers" => $people, "us" => $us, "unnumbered" => $need,
+		foreach ( $dom->getElementsByTagName("media") as $m ) if ( $media === null && $m->hasAttribute("url") ) $media = $m->getAttribute("url");
+		foreach ( $dom->getElementsByTagName("title") as $t ) if ( $title === "" ) $title = trim($t->textContent);
+		return array("hash" => $hash, "title" => $title, "media" => $media, "speakers" => $people, "us" => $us, "unnumbered" => $need,
 			"hasconf" => (bool)array_filter($us, function ( $u ) { foreach ( $u['items'] as $i ) if ( isset($i['c']) ) return true; return false; }));
 	};
 ?>

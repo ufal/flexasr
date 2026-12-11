@@ -44,7 +44,7 @@
 
 	# Does this utterance have times of its own (start before end) but no times on its words?
 	function se_untimed_words ( $u, $items ) {
-		$s = $u->attrs['start'] ?? null; $e = $u->attrs['end'] ?? null;
+		$s = se_attr($u, "start"); $e = se_attr($u, "end");
 		if ( !is_numeric($s) || !is_numeric($e) || (float)$e <= (float)$s ) return false;
 		list($ws, $we) = se_items_span($items);
 		return $ws === null && $we === null;
@@ -55,7 +55,7 @@
 	# before the cut are added back. Every operation that moves a boundary takes its time from here. Null when there is
 	# nothing to go by.
 	function se_estimate_cut ( $u, $items, $i ) {
-		$s = (float)$u->attrs['start']; $len = (float)$u->attrs['end'] - $s;
+		$s = (float)$u->getAttribute("start"); $len = (float)$u->getAttribute("end") - $s;
 		$wt = 0.0; $pt = 0.0; $wb = 0.0; $pb = 0.0;
 		foreach ( $items as $n => $it ) {
 			list($w, $p) = se_item_time($it);

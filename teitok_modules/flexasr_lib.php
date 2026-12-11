@@ -65,15 +65,18 @@ function fa_media_key($url) {
 	return $u;
 }
 
+require_once(__DIR__ . '/flexasr-ttxmlcore.php');
+
 function fa_media_keys($path) {
-	// The media keys of one xmlfile: its <media url="..."> elements, read from the first 64 KB.
-	$fh = @fopen($path, 'r');
-	$head = $fh ? fread($fh, 65536) : '';
-	if ( $fh ) fclose($fh);
+	// The media keys of one xmlfile: its <media url="..."> elements, read from the header (ttxmlcore reads the header without an index: cheap
+	// enough to scan a whole corpus).
 	$keys = array();
-	if ( preg_match_all('/<media\b[^>]*?\burl\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $head, $m, PREG_SET_ORDER) ) {
-		foreach ( $m as $hit ) $keys[] = fa_media_key($hit[1] !== '' ? $hit[1] : ($hit[2] ?? ''));
-	};
+	try {
+		if ( !fa_ttxmlcore() ) return $keys;
+		$tt = new TTXMLCore($path, 0);
+		$x = $tt->ok ? $tt->headerTree() : null;
+	} catch ( Exception $e ) { return $keys; };
+	foreach ( $x ? ($x->xpath('//media') ?: array()) : array() as $m ) if ( (string)$m['url'] !== '' ) $keys[] = fa_media_key((string)$m['url']);
 	return $keys;
 }
 
@@ -303,35 +306,22 @@ function fa_start(&$job) {
 
 function fa_result_info($xmlfile) {
 	// From the TEI header: which model produced each layer, with licence and restrictions;
-	// and how many tokens carry a confidence score.
-	// Read through TEITOK's TTXML, as its own pages read the file; with the xmlindexer-backed TTXML from the index
-	// (option readonly: also for the logged-in users this page is for), without parsing the whole transcription.
-	global $ttroot;
+	// and how many tokens carry a confidence score. Through ttxmlcore: the header, and counts from the index; the transcription is never parsed.
 	$info = array('layers' => array(), 'restricted' => array(), 'conf' => 0, 'toks' => 0, 'utts' => 0);
-	if ( !file_exists($xmlfile) ) return $info;
-	if ( !class_exists('TTXML') ) {
-		if ( !$ttroot || !is_file("$ttroot/common/Sources/ttxml.php") ) return $info;
-		require_once("$ttroot/common/Sources/ttxml.php");
-	};
-	ob_start();
-	$tt = new TTXML(preg_replace('#^xmlfiles/#', '', $xmlfile), 0, 'readonly');
-	ob_end_clean();
-	if ( empty($tt->xh) && !is_object($tt->xml) ) return $info;   // not well-formed: nothing, as before
-	$apps = is_object($tt->header) ? $tt->header->xpath('.//appInfo/application') : array();
-	foreach ( $apps ?: array() as $app ) {
-		$desc = (string)$app->desc;
-		$info['layers'][] = array('type' => (string)$app['type'], 'provider' => (string)$app['ident'],
-			'model' => (string)$app->label, 'source' => (string)$app->ptr['target'], 'desc' => $desc);
-		if ( preg_match('/restricted: (.*)$/', $desc, $m) ) $info['restricted'][(string)$app->label] = $m[1];
-	};
-	if ( method_exists($tt, 'elmcount') ) {
-		$info['toks'] = $tt->elmcount('tok');
-		$info['conf'] = $tt->elmcount('tok', 'conf');
-		$info['utts'] = $tt->elmcount('u');
-	} else {
-		$info['toks'] = count($tt->xpath('//tok') ?: array());
-		$info['conf'] = count($tt->xpath('//tok[@conf]') ?: array());
-		$info['utts'] = count($tt->xpath('//u') ?: array());
-	};
+	if ( !file_exists($xmlfile) || !fa_ttxmlcore() ) return $info;
+	try {
+		$tt = new TTXMLCore($xmlfile, 0);
+		if ( !$tt->ok ) return $info;
+		$hdr = $tt->headerTree();
+		foreach ( $hdr ? ($hdr->xpath('.//appInfo/application') ?: array()) : array() as $app ) {
+			$desc = (string)$app->desc;
+			$info['layers'][] = array('type' => (string)$app['type'], 'provider' => (string)$app['ident'],
+				'model' => (string)$app->label, 'source' => (string)$app->ptr['target'], 'desc' => $desc);
+			if ( preg_match('/restricted: (.*)$/', $desc, $m) ) $info['restricted'][(string)$app->label] = $m[1];
+		};
+		$info['toks'] = $tt->count('tok');
+		$info['conf'] = $tt->count('tok', 'conf');
+		$info['utts'] = $tt->count('u');
+	} catch ( Exception $e ) { }   // not well-formed: nothing, as before
 	return $info;
 }

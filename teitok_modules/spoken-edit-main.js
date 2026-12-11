@@ -30,7 +30,14 @@ SE.main = (function () {
 		undoB.disabled = !SE.model.canUndo(); redoB.disabled = !SE.model.canRedo();
 		saveB.textContent = n ? "Save (" + n + ")" : "Save"; saveB.classList.toggle("se-dirty", n > 0); saveB.disabled = !n || !cfg.canwrite;
 		if ( SE.palette ) SE.palette.sync({ undo: SE.model.canUndo(), redo: SE.model.canRedo(), save: n > 0 && !!cfg.canwrite, conf: confOn });
-		var low = SE.view.uncertainList(); counter.textContent = d.hasconf ? low.length + " uncertain" : "";
+		// utterances with words, and how many of them are verified: marked as a whole, or every word on its own
+		var low = SE.view.uncertainList(), tot = 0, chk = 0;
+		d.us.forEach(function ( u ) {
+			var toks = u.items.filter(function ( it ) { return it.k === "tok"; });
+			if ( !toks.length ) return;
+			tot++; if ( u.rv || toks.every(function ( it ) { return it.rv; }) ) chk++;
+		});
+		counter.textContent = [d.hasconf ? low.length + " uncertain" : "", tot ? chk + " of " + tot + " utterances verified" : ""].filter(Boolean).join(" · ");
 		drawSpeakers();
 	}
 	function who () { var u = curU(); return u ? u.who : ""; }
@@ -153,7 +160,13 @@ SE.main = (function () {
 		mergePrev: function () { var c = SE.view.cursor(), p = data().us[c.u - 1]; if ( p ) exec({ op: "merge", u: p.id }, function ( o, d, cc ) { return [cc.u - 1, nitems(o, cc.u - 1) + cc.i]; }); },
 		detok: function () { exec({ op: "detok", u: uid() }); }, tokenize: function () { exec({ op: "tok", u: uid() }); },
 		detokAll: function () { allOf("detok_who", "Detokenize"); }, tokAll: function () { allOf("tok_who", "Tokenize"); },
-		accept: function () { exec({ op: "accept", u: uid(), i: ci() }).then(function () { lowIdx = Math.max(-1, lowIdx - 1); jumpLow(1); }); },
+		// verify the selected words, else this word (and on to the next uncertain one); A: the whole utterance, and on to the next
+		accept: function () {
+			var sl = SE.view.selection();
+			if ( sl && sl.set.length > 1 ) return exec({ op: "accept", u: data().us[sl.u].id, set: sl.set }, function ( o, d, c ) { return [sl.u, sl.set[sl.set.length - 1]]; }).then(function () { SE.view.clearSelection(); });
+			exec({ op: "accept", u: uid(), i: ci() }).then(function () { lowIdx = Math.max(-1, lowIdx - 1); jumpLow(1); });
+		},
+		acceptU: function () { exec({ op: "accept", u: uid(), all: 1 }, function ( o, d, c ) { return [Math.min(c.u + 1, d.us.length - 1), 0]; }); },
 		nextLow: function () { jumpLow(1); }, prevLow: function () { jumpLow(-1); },
 		toggleConf: function () {
 			if ( !data().hasconf ) return say("This file has no word confidences.", "info");
