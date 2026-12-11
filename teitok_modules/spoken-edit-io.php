@@ -1,6 +1,6 @@
 <?php
 	// spoken-edit: finding the document, reading it and writing it back, all through ttxmlcore (TEITOK's XML access for large files; see
-	// dev/TTXML-XML-NAMES.md). Nothing here reads or writes XML text itself. The editor works on a DOMDocument (the operations are in
+	// concepts/ttxmlcore/dev/XML-NAMES.md). Nothing here reads or writes XML text itself. The editor works on a DOMDocument (the operations are in
 	// spoken-edit-ops.php): ttxmlcore gives the document as a DOM, and takes the old and the new tree back (storeDom), turning what changed into changes
 	// of the bytes of the file, so that everything the editor did not touch stays exactly as it was (quotes, empty-element style, comments, xmlns).
 	// What the module adds is the refusal of a save of a document that changed since the editor loaded it (the hash is the one of the file as loaded).
@@ -8,7 +8,7 @@
 	// the shared files of flexitools: beside these pages when installed, or in the sibling checkout in development
 	if ( !function_exists("se_core") ) {
 		function se_core ( $name ) {
-			foreach ( array(__DIR__ . "/$name", __DIR__ . "/../../flexitools/teitok_modules/$name") as $f ) if ( is_file($f) ) return require_once($f);
+			foreach ( array(__DIR__ . "/$name", __DIR__ . "/../../flexitools-core/teitok_modules/$name") as $f ) if ( is_file($f) ) return require_once($f);
 			http_response_code(500);
 			die("spoken-edit needs the TEITOK modules of flexitools ($name is missing): install them first (install-flexitools.pl)");
 		};

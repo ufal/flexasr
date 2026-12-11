@@ -223,7 +223,7 @@ function fa_models($lang, $mode, $allow) {
 // a lock per audio file while it is processed (flexitools-jobs.php: the same runner as the other tools' pages) ---
 
 function fa_core($name) {
-	foreach ( array(__DIR__."/$name", __DIR__."/../../flexitools/teitok_modules/$name") as $f ) if ( is_file($f) ) return require_once($f);
+	foreach ( array(__DIR__."/$name", __DIR__."/../../flexitools-core/teitok_modules/$name") as $f ) if ( is_file($f) ) return require_once($f);
 	http_response_code(500);
 	die("flexasr needs the TEITOK modules of flexitools ($name is missing): install them first (install-flexitools.pl)");
 }
