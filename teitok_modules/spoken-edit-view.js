@@ -21,7 +21,7 @@ SE.view = (function () {
 		else if ( it.k === "pause" ) s = el("span", "se-pause", "⏸" + (it.x && it.x.dur ? " " + parseFloat(it.x.dur).toFixed(1) : ""));
 		else if ( it.k === "vocal" ) s = el("span", "se-vocal", "♪ " + (it.t || (it.x && it.x.orig) || "vocal"));
 		else if ( it.k === "incident" ) s = el("span", "se-vocal", "⚑ " + (it.t || "incident"));
-		else if ( it.k === "del" ) { s = el("span", "se-del", it.t); s.title = (it.x && it.x.reason) || "deleted"; }
+		else if ( it.k === "del" ) { s = el("span", "se-del", it.t); s.title = (it.x && it.x.reason) || "deleted"; if ( it.x && it.x.reason ) s.setAttribute("data-reason", it.x.reason); }
 		else s = el("span", "se-other", it.k === "other" ? "…" : "‹" + it.k + "›");
 		if ( it.g ) s.classList.add("se-glue");
 		s.dataset.u = ui; s.dataset.i = ii;

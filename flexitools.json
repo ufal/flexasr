@@ -9,7 +9,10 @@
     {
       "component": "flexitools",
       "why": "the job runner and the guard of the pages",
-      "fix": "Install flexitools-core first (its install.sh and teitok_modules/install-flexitools.pl)"
+      "fix": "flexitools (the shared base) is not installed or has problems: see its section.",
+      "cli": [
+        "see the flexitools section of this report"
+      ]
     },
     {
       "component": "ttxmlcore",
@@ -17,10 +20,12 @@
       "present": {
         "type": "file_in_layer",
         "kind": "Sources",
-        "file": "ttxmlcore.php",
-        "fix": "Copy ttxmlcore's Sources/*.php into TEITOK's common/Sources (or the modules layer)"
+        "file": "ttxmlcore.php"
       },
-      "fix": "Copy ttxmlcore's Sources/*.php into TEITOK's common/Sources (or the modules layer)"
+      "fix": "ttxmlcore comes with TEITOK: update TEITOK in the shared administration.",
+      "cli": [
+        "or copy ttxmlcore's Sources/*.php into TEITOK's common/Sources (or the modules layer)"
+      ]
     }
   ],
   "install": {
@@ -40,7 +45,11 @@
       "command": "flexasr",
       "setting": "flexasr/bin",
       "args": "--version",
-      "fix": "If it says \"No module named 'flexitools_core'\": install flexitools-core into the same environment (pip install /path/to/flexitools-core). Otherwise: flexasr install wrapper, with the command on the web server user's PATH; or set <flexasr bin=\"/full/path/flexasr\"/> in the project settings"
+      "fix": "The flexasr command does not run for the web server's user. It can be set in the project settings: <flexasr bin=\"/full/path/flexasr\"/>.",
+      "cli": [
+        "if it says \"No module named 'flexitools_core'\": sudo -u www-data /opt/flexasr/.venv/bin/pip install /path/to/flexitools-core  (use the environment flexasr runs in)",
+        "otherwise: flexasr install wrapper   (the command must be on the web server user's PATH)"
+      ]
     },
     {
       "id": "pages",
@@ -61,7 +70,10 @@
         "spoken-edit-scripts.php",
         "spoken-edit-speakers.php"
       ],
-      "fix": "sudo perl teitok_modules/install-flexasr.pl"
+      "fix": "Some of flexasr's TEITOK pages are not installed.",
+      "cli": [
+        "sudo perl /path/to/flexasr/teitok_modules/install-flexasr.pl"
+      ]
     },
     {
       "id": "installed",
@@ -69,7 +81,10 @@
       "type": "manifest_current",
       "component": "flexasr-teitok",
       "level": "warn",
-      "fix": "sudo perl teitok_modules/install-flexasr.pl"
+      "fix": "The installed pages differ from what was installed, or no installer manifest was found.",
+      "cli": [
+        "sudo perl /path/to/flexasr/teitok_modules/install-flexasr.pl"
+      ]
     },
     {
       "id": "audio",

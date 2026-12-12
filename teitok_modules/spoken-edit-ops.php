@@ -10,7 +10,7 @@
 	# operation => whether it only rearranges the words (so that the text of the document must come out the same)
 	function se_op_table () {
 		return array("set_who" => true, "move_prev" => true, "move_next" => true, "split" => true, "merge" => true,
-			"detok" => true, "detok_who" => true, "tok" => true, "tok_who" => true, "number" => true, "accept" => true,
+			"detok" => true, "detok_who" => true, "tok" => true, "tok_who" => true, "number" => true, "accept" => true, "mark" => true,
 			"edit" => false, "delete" => false, "insert" => false, "merge_words" => true, "extract" => false,
 			"rename_speaker" => true, "set_role" => true, "set_name" => true, "merge_speakers" => true, "add_speaker" => true);
 	};
@@ -255,6 +255,12 @@
 		if ( !$any ) throw new Exception("this speaker has no plain-text utterances");
 	};
 
+	# Why an operation that needs a word cannot work on this item: a marked word says how to take the mark off
+	function se_not_word ( $it ) {
+		if ( $it['k'] === "del" ) return new Exception("this word is marked as " . ( $it['node']->getAttribute("reason") ?: "deleted" ) . ": take the mark off first (r for a repetition, e for a truncation)");
+		return new Exception("this is not a word");
+	};
+
 	function se_op_accept ( $dom, $a ) {
 		list($k, $u) = se_find_u($dom, $a['u']); list($items, $trail) = se_items($u);
 		# one word (i), several (set: item numbers) or the whole utterance (all); only tokens can carry the mark
@@ -264,9 +270,13 @@
 			$u->setAttribute("reviewed", "1"); return;
 		};
 		if ( isset($a['set']) && is_array($a['set']) ) $which = array_map('intval', $a['set']);
-		else { $which = array(se_item_index($items, $a)); if ( $items[$which[0]]['k'] !== "tok" ) throw new Exception("this is not a word"); };
+		else { $which = array(se_item_index($items, $a)); if ( !in_array($items[$which[0]]['k'], array("tok", "del"), true) ) throw se_not_word($items[$which[0]]); };
 		$n = 0;
-		foreach ( $which as $i ) if ( isset($items[$i]) && $items[$i]['k'] === "tok" ) { $items[$i]['node']->setAttribute("reviewed", "1"); $n++; };
+		foreach ( $which as $i ) {
+			if ( !isset($items[$i]) ) continue;
+			if ( $items[$i]['k'] === "tok" ) { $items[$i]['node']->setAttribute("reviewed", "1"); $n++; }
+			else if ( $items[$i]['k'] === "del" ) foreach ( $items[$i]['node']->getElementsByTagName("tok") as $t ) { $t->setAttribute("reviewed", "1"); $n++; };       # a marked word: the words inside it
+		};
 		if ( !$n ) throw new Exception("there are no words to verify here");
 	};
 
@@ -274,10 +284,54 @@
 	function se_set_text ( $n, $text ) { while ( $n->firstChild ) $n->removeChild($n->firstChild); $n->appendChild($n->ownerDocument->createTextNode($text)); };
 
 	# Edit the text of a word; with a space in it the word becomes several, sharing the time of the one
+	# Mark words as a repetition or a truncation (reason "repetition" | "truncated" | "reformulation"), or take the mark off (reason ""): a word is wrapped in
+	# <del reason="…"> and gets form="--" (it drops out of the normalized text), the way flexasr writes them; taking the mark off unwraps it and removes that form.
+	# One word (i) or several (set: item numbers). Only tokens can be marked; a mark can be changed to another reason.
+	function se_op_mark ( $dom, $a ) {
+		list($k, $u) = se_find_u($dom, $a['u']); list($items, $trail) = se_items($u);
+		$reason = (string)($a['reason'] ?? "");
+		if ( $reason !== "" && !in_array($reason, array("repetition", "truncated", "reformulation"), true) ) throw new Exception("unknown mark: $reason");
+		$which = isset($a['set']) && is_array($a['set']) ? array_map('intval', $a['set']) : array(se_item_index($items, $a));
+		$n = 0;
+		foreach ( $which as $i ) {
+			if ( !isset($items[$i]) ) continue;
+			$it = $items[$i]; $node = $it['node'];
+			if ( $reason === "" ) { if ( $it['k'] === "del" ) { se_unwrap($node); $n++; }; continue; };
+			if ( $it['k'] === "del" ) { $node->setAttribute("reason", $reason); $n++; }
+			else if ( $it['k'] === "tok" ) {
+				$del = $dom->createElement("del"); $del->setAttribute("reason", $reason);
+				$node->parentNode->replaceChild($del, $node); $del->appendChild($node);
+				if ( !$node->hasAttribute("form") ) $node->setAttribute("form", "--");
+				$n++;
+			};
+		};
+		if ( !$n ) throw new Exception($reason === "" ? "nothing here is marked" : "only words can be marked as a repetition or a truncation");
+	};
+
+	# An element taken out of the tree, its content left where it was; the form="--" that marking put on its words goes with it
+	function se_unwrap ( $del ) {
+		$parent = $del->parentNode;
+		while ( $del->firstChild ) {
+			$c = $del->firstChild;
+			if ( $c instanceof DOMElement && $c->nodeName === "tok" && $c->getAttribute("form") === "--" ) $c->removeAttribute("form");
+			$parent->insertBefore($c, $del);
+		};
+		$parent->removeChild($del);
+	};
+
 	function se_op_edit ( $dom, $a ) {
 		list($k, $u) = se_find_u($dom, $a['u']); list($items, $trail) = se_items($u);
 		$i = se_item_index($items, $a); $it = $items[$i];
-		if ( !se_is_word($it) ) throw new Exception("this is not a word");
+		if ( $it['k'] === "del" ) {                     # a word marked as a repetition or a truncation: its text can be changed (it keeps the mark), not split
+			$parts = preg_split('/\s+/u', trim($a['text'] ?? ""), -1, PREG_SPLIT_NO_EMPTY);
+			if ( !$parts ) return se_op_delete($dom, $a);
+			$toks = $it['node']->getElementsByTagName("tok");
+			if ( $toks->length !== 1 ) throw new Exception("this marked passage has several words: take the mark off first");
+			if ( count($parts) > 1 ) throw new Exception("a marked word cannot be split: take the mark off first (r or e)");
+			$toks->item(0)->setAttribute("reviewed", "1"); se_set_text($toks->item(0), $parts[0]);
+			return;
+		};
+		if ( !se_is_word($it) ) throw se_not_word($it);
 		$parts = preg_split('/\s+/u', trim($a['text'] ?? ""), -1, PREG_SPLIT_NO_EMPTY);
 		if ( !$parts ) return se_op_delete($dom, $a);
 		$ctr = se_id_counter($dom, "tok", "w-"); $new = array();

@@ -120,6 +120,14 @@ SE.main = (function () {
 		if ( set.length ) SE.view.select(u, set, anchor); else SE.view.clearSelection();
 	}
 
+	function markAs ( reason ) {
+		var c = SE.view.cursor(), u = curU(), sel = SE.view.selection();
+		var idx = sel && sel.u === c.u ? sel.set : [c.i];
+		var its = idx.map(function ( i ) { return u.items[i]; }).filter(Boolean);
+		var all = its.length > 0 && its.every(function ( it ) { return it.k === "del" && it.x && it.x.reason === reason; });
+		exec({ op: "mark", u: uid(), set: idx, reason: all ? "" : reason }).then(function () {}, function () {});
+	}
+
 	var actions = {
 		right: function () { step(1); }, left: function () { step(-1); },
 		down: function () { var c = SE.view.cursor(); SE.view.setCursor(c.u + 1, 0); }, up: function () { var c = SE.view.cursor(); SE.view.setCursor(c.u - 1, 0); },
@@ -140,6 +148,8 @@ SE.main = (function () {
 				if ( !who ) say("The new utterance has the same speaker: press 1–9 to change it.", "info");
 			}, function () {});
 		},
+		// a word (or the selected words) as a repetition or a truncation; the same key again takes the mark off
+		markRep: function () { markAs("repetition"); }, markTrunc: function () { markAs("truncated"); },
 		edit: function () { startEdit(); },
 		delete: function () { exec({ op: "delete", u: uid(), i: ci() }, function ( o, d, c ) { return d.us.length < o.us.length ? [Math.min(c.u, d.us.length - 1), 0] : [c.u, c.i]; }); },
 		insertBefore: function () { question("Insert before:", "", function ( t ) { if ( t.trim() ) exec({ op: "insert", u: uid(), i: ci(), text: t }); }); },

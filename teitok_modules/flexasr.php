@@ -70,7 +70,7 @@ if ( $_GET['api'] == 'status' ) {
 	$modeopts = '';
 	foreach ( $fa_modes as $k => $v ) $modeopts .= "<option value='$k'".($k == $mode ? ' selected' : '').">$v</option>";
 	$maintext .= "<h1>{%Speech recognition}: ".fa_h(basename($audio))."</h1>
-		<audio src='".fa_h($audio)."' controls preload='none' style='width: 100%; max-width: 600px;'></audio>
+		<audio src='".fa_h($audio)."' controls preload='metadata' style='width: 100%; max-width: 600px;'></audio>
 		<form action='index.php' method='get' id='fa-settings'>
 		<input type='hidden' name='action' value='$action'><input type='hidden' name='act' value='configure'>
 		<input type='hidden' name='audio' value='".fa_h($audio)."'>

@@ -6,7 +6,7 @@ SE.palette = (function () {
 	var GROUPS = [
 		["Move", ["left", "right", "up", "down", "home", "end", "extendLeft", "extendRight"]],
 		["Utterance", ["split", "mergeNext", "mergePrev", "movePrev", "moveNext", "detok", "tokenize", "detokAll", "tokAll"]],
-		["Word", ["edit", "insertBefore", "insertAfter", "delete", "join", "extract"]],
+		["Word", ["edit", "insertBefore", "insertAfter", "delete", "join", "extract", "markRep", "markTrunc"]],
 		["Speaker", "speakers"],
 		["Audio", ["play", "playUtt", "stop", "adjust"], "audio"],
 		["Checking", ["toggleConf", "nextLow", "prevLow", "accept", "acceptU"], "conf"],
@@ -17,7 +17,7 @@ SE.palette = (function () {
 		split: "split here", mergeNext: "merge with next", mergePrev: "merge with previous",
 		movePrev: "this word and before → previous", moveNext: "this word and after → next",
 		detok: "detokenize", tokenize: "tokenize", detokAll: "detokenize speaker", tokAll: "tokenize speaker",
-		edit: "edit", insertBefore: "insert before", insertAfter: "insert after", delete: "delete", join: "join with next",
+		markRep: "repetition", markTrunc: "truncation", edit: "edit", insertBefore: "insert before", insertAfter: "insert after", delete: "delete", join: "join with next",
 		play: "play / pause", playUtt: "play utterance", stop: "stop", adjust: "adjust times",
 		toggleConf: "show / hide marking", nextLow: "next uncertain", prevLow: "previous uncertain", accept: "verify word / selection", acceptU: "verify utterance",
 		undo: "undo", redo: "redo", save: "save", fullscreen: "full screen"

@@ -16,6 +16,8 @@ SE.keys = (function () {
 		["d", "detok", "detokenize this utterance (plain text)"], ["t", "tokenize", "tokenize this utterance"],
 		["D", "detokAll", "detokenize all utterances of this speaker"], ["T", "tokAll", "tokenize all utterances of this speaker"],
 		["Enter", "edit", "edit the word (Enter: done, Tab: next word, a space splits it)"],
+		["r", "markRep", "mark the selected words, or this word, as a repetition (again: take the mark off)"],
+		["e", "markTrunc", "mark the selected words, or this word, as a truncation: a word cut off (again: take the mark off)"],
 		["Delete", "delete", "delete the word"], ["Backspace", "delete", ""],
 		["i", "insertBefore", "insert a word before"], ["o", "insertAfter", "insert a word after"],
 		["-", "join", "join this word with the next"],
