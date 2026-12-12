@@ -55,6 +55,7 @@
 	$cfg = array("cid" => $cid, "base" => "index.php?action=$action&cid=" . rawurlencode($cid) . $wsq, "audio" => $media,
 		"tid" => preg_replace('/[^A-Za-z0-9_.:-]/', "", (string)($_GET['tid'] ?? ($_GET['jmp'] ?? ($_GET['jump'] ?? "")))),
 		"lowconf" => (float)($se['lowconf'] ?? 0.7), "canwrite" => $readonly ? 0 : 1, "readonly" => $readonly ? 1 : 0, "wave" => "index.php?action=wavesurfer&cid=" . rawurlencode($cid) . $wsq,
+		"editurl" => $readonly && ($username || !empty($annotator)) ? "index.php?action=$action&act=edit&cid=" . rawurlencode($cid) . $wsq : "",       # the viewer: the way to the editor, for someone who is logged in
 		"waveedit" => !$readonly && empty($annotator) ? "index.php?action=wavesurfer&act=edit&cid=" . rawurlencode(preg_match('/\.xml$/i', $cid) ? $cid : "$cid.xml") . $wsq : "");   # not an annotator's editor
 	$cfgjson = json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
 	$modeljson = json_encode($model, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE);

@@ -14,6 +14,7 @@
 		$c = se_attr($n, "conf");
 		if ( $c !== null && is_numeric($c) ) $o['c'] = (float)$c;
 		if ( $n->hasAttribute("reviewed") ) $o['rv'] = 1;
+		if ( $n->hasAttribute("who") ) $o['w'] = ltrim($n->getAttribute("who"), "#");           # a sound or event with a speaker of its own
 		foreach ( array("reason", "type", "dur", "orig") as $x ) if ( $n->hasAttribute($x) ) $o['x'][$x] = $n->getAttribute($x);
 		if ( $it['k'] === "vocal" || $it['k'] === "incident" ) {
 			foreach ( $n->childNodes as $kid ) if ( $kid instanceof DOMElement && $kid->nodeName === "desc" ) $o['t'] = trim($kid->textContent);

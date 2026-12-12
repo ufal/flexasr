@@ -36,6 +36,8 @@
 .se-body > .se-glue { margin-left: 0; padding-left: 0; }
 .se-plainw { color: #444; }
 .se-pause, .se-vocal, .se-other { color: #888; font-size: 82%; }
+.se-ow { border-left: 3px solid #888; padding-left: 3px; }                                /* a sound or event with a speaker of its own */
+.se-ow::before { content: attr(data-who) " "; font-size: 70%; color: #666; }
 .se-del { color: #999; text-decoration: line-through; }
 .se-del[data-reason=repetition] { text-decoration-style: dotted; }          /* a repetition: struck dotted */
 .se-del[data-reason=truncated] { text-decoration-style: wavy; }              /* a truncation: struck wavy */

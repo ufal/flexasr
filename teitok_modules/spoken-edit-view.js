@@ -23,6 +23,10 @@ SE.view = (function () {
 		else if ( it.k === "incident" ) s = el("span", "se-vocal", "⚑ " + (it.t || "incident"));
 		else if ( it.k === "del" ) { s = el("span", "se-del", it.t); s.title = (it.x && it.x.reason) || "deleted"; if ( it.x && it.x.reason ) s.setAttribute("data-reason", it.x.reason); }
 		else s = el("span", "se-other", it.k === "other" ? "…" : "‹" + it.k + "›");
+		if ( it.w && (it.k === "vocal" || it.k === "incident") ) {       // a sound or event of another speaker than the utterance's: marked in that speaker's colour
+			var dd = SE.model.data(), sp = dd.speakers.filter(function ( x ) { return x.id === it.w; })[0];
+			s.classList.add("se-ow"); s.setAttribute("data-who", it.w); s.style.borderLeftColor = color(dd, it.w); s.title = "spoken by " + ((sp && sp.name) || it.w);
+		}
 		if ( it.g ) s.classList.add("se-glue");
 		s.dataset.u = ui; s.dataset.i = ii;
 		return s;

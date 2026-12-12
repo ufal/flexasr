@@ -86,6 +86,9 @@ SE.main = (function () {
 	}
 	function whoNumber ( n ) {
 		var p = data().speakers[n - 1]; if ( !p ) return;
+		var u = curU(), it = u && u.items[ci()];
+		// on a sound or an event: that sound alone has the speaker (the interviewer's "uhm" in the interviewee's turn); the same key again, or the utterance's own speaker, takes it back
+		if ( it && (it.k === "vocal" || it.k === "incident") ) { exec({ op: "set_item_who", u: uid(), i: ci(), who: (it.w === p.id || u.who === p.id) ? "" : p.id }).then(function () {}, function () {}); return; }
 		exec({ op: "set_who", u: uid(), who: p.id });
 	}
 	function allOf ( op, label ) {
@@ -283,6 +286,7 @@ SE.main = (function () {
 			} else counter = el("span");
 			bar.appendChild(el("span", "se-grow"));
 			var w = el("a", "", "waveform view"); w.href = c.wave; bar.appendChild(w);
+			if ( c.editurl ) { var ed = el("a", "", "edit"); ed.href = c.editurl; ed.title = "open the editor: correct the words, mark repetitions, set speakers"; bar.appendChild(ed); }
 			if ( c.waveedit ) { var we = el("a", "", "adjust times"); we.href = c.waveedit; we.title = "the waveform editor: drag the boundaries of the words and utterances"; bar.appendChild(we); }
 			var palB = !SE.palette ? null : SE.palette.init({
 				readonly: !!c.readonly, run: function ( a ) { if ( !busy && actions[a] ) actions[a](); }, focus: function () { app.focus(); },

@@ -64,7 +64,7 @@ SE.palette = (function () {
 	function drawSpeakers () {
 		speakerBox.textContent = "";
 		opts.speakers().slice(0, 9).forEach(function ( id, k ) {
-			var b = el("button"); b.type = "button"; b.tabIndex = -1; b.title = "speaker " + (k + 1) + " for this utterance";
+			var b = el("button"); b.type = "button"; b.tabIndex = -1; b.title = "speaker " + (k + 1) + " for this utterance (on a sound or an event: for that sound alone)";
 			b.appendChild(el("span", "se-pl", id)); b.appendChild(el("kbd", "", String(k + 1)));
 			b.addEventListener("mousedown", function ( ev ) { ev.preventDefault(); });
 			b.addEventListener("click", function () { opts.run("who" + (k + 1)); opts.focus(); });

@@ -12,7 +12,7 @@ SE.keys = (function () {
 		["x", "extract", "take the selected words (any combination) or this word out of the utterance into a new one: another speaker talking at the same time"],
 		["s", "split", "split the utterance before this word"],
 		["m", "mergeNext", "merge with the next utterance"], ["M", "mergePrev", "merge with the previous utterance"],
-		["1", "who1", "speaker 1 for this utterance (1–9 for the speakers in the list)"],
+		["1", "who1", "speaker 1 for this utterance (1–9 for the speakers in the list); on a sound or an event: for that sound alone (the same key again takes it back)"],
 		["d", "detok", "detokenize this utterance (plain text)"], ["t", "tokenize", "tokenize this utterance"],
 		["D", "detokAll", "detokenize all utterances of this speaker"], ["T", "tokAll", "tokenize all utterances of this speaker"],
 		["Enter", "edit", "edit the word (Enter: done, Tab: next word, a space splits it)"],

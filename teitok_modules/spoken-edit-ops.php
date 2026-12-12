@@ -10,7 +10,7 @@
 	# operation => whether it only rearranges the words (so that the text of the document must come out the same)
 	function se_op_table () {
 		return array("set_who" => true, "move_prev" => true, "move_next" => true, "split" => true, "merge" => true,
-			"detok" => true, "detok_who" => true, "tok" => true, "tok_who" => true, "number" => true, "accept" => true, "mark" => true,
+			"detok" => true, "detok_who" => true, "tok" => true, "tok_who" => true, "number" => true, "accept" => true, "mark" => true, "set_item_who" => true,
 			"edit" => false, "delete" => false, "insert" => false, "merge_words" => true, "extract" => false,
 			"rename_speaker" => true, "set_role" => true, "set_name" => true, "merge_speakers" => true, "add_speaker" => true);
 	};
@@ -284,6 +284,18 @@
 	function se_set_text ( $n, $text ) { while ( $n->firstChild ) $n->removeChild($n->firstChild); $n->appendChild($n->ownerDocument->createTextNode($text)); };
 
 	# Edit the text of a word; with a space in it the word becomes several, sharing the time of the one
+	# A sound or an event (<vocal>, <incident>) inside an utterance that is another speaker's own: an interviewer's "uhm" in the middle of the interviewee's turn.
+	# The element gets its own @who (and the utterance stays whole); who "" (or the utterance's own speaker) takes it off again: the sound belongs to the utterance's speaker.
+	function se_op_set_item_who ( $dom, $a ) {
+		list($k, $u) = se_find_u($dom, $a['u']); list($items, $trail) = se_items($u);
+		$it = $items[se_item_index($items, $a)];
+		if ( !in_array($it['k'], array("vocal", "incident"), true) ) throw new Exception("only a sound or an event can have a speaker of its own: use extract (x) for words");
+		$who = trim((string)($a['who'] ?? "")); $own = se_attr($u, "who") ?? "";
+		if ( $who !== "" && substr($own, 0, 1) === "#" && substr($who, 0, 1) !== "#" ) $who = "#$who";
+		if ( $who === "" || ltrim($who, "#") === ltrim($own, "#") ) { $it['node']->removeAttribute("who"); return; };
+		$it['node']->setAttribute("who", $who);
+	};
+
 	# Mark words as a repetition or a truncation (reason "repetition" | "truncated" | "reformulation"), or take the mark off (reason ""): a word is wrapped in
 	# <del reason="…"> and gets form="--" (it drops out of the normalized text), the way flexasr writes them; taking the mark off unwraps it and removes that form.
 	# One word (i) or several (set: item numbers). Only tokens can be marked; a mark can be changed to another reason.
